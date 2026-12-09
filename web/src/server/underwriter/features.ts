@@ -18,11 +18,11 @@ export async function creditFile(c:Context,m:Address){
  const h=await history(c,m,block.number);const totals=new Map<string,{amount:bigint;count:number}>();
  const start=(block.timestamp/seconds-window+1n)*seconds;
  for(const sale of h.payments){const payer=sale.payer.toLowerCase();
-   if(sale.timestamp<start ||payer===m.toLowerCase()||payer===profile.payout.toLowerCase())continue;
+   if(sale.timestamp<start ||!sale.creditEligible)continue;
    const total=totals.get(payer)??{amount:0n,count:0};total.amount+=sale.amount;total.count++;totals.set(payer,total);
  }
  const distribution=[...totals.values()],sum=distribution.reduce((a,b)=>a+b.amount,0n);
- // Fail closed if the history is incomplete, including payout changes inside the observed window.
+ // Fail closed if the history is incomplete, before making an offer.
  if(sum!==volume)throw new HttpError(409,"Credit history is being reconciled.");
  const shares=distribution.map(p=>Number(p.amount*10000n/(sum||1n)));
  const sales=buckets.map(b=>b.volume),mid=Math.floor(sales.length/2);
