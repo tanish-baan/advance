@@ -1,5 +1,9 @@
 import { BaseError, ContractFunctionRevertedError, UserRejectedRequestError } from "viem";
 
+const contractErrors: Record<string,string> = {
+  AlreadyRegistered:"This merchant is already registered.",NotRegistered:"Register the merchant first.",ZeroAddress:"Choose a nonzero address.",InvalidPayout:"Choose a payout wallet outside the router.",InvalidWindow:"The requested sales window is outside the configured range.",AmountTooLarge:"The payment exceeds the supported amount.",PayoutLocked:"Repay the open advance before changing the payout address.",QuoteExpired:"Request a fresh checkout quote.",BadQuoteSignature:"Request a quote from the registered signer.",
+  RouterAlreadyBound:"The vault already has a revenue router.",InvalidPolicy:"The proposed lending limits are invalid.",Unauthorized:"This wallet cannot perform that action.",InvalidSignature:"Request a new signed offer.",OfferExpired:"This offer expired. Request a fresh offer.",NonceUsed:"This offer was already accepted or cancelled.",OpenLien:"Repay the existing advance first.",PreviousDefault:"A previous default prevents a new advance.",ExceedsVolumeCap:"The advance exceeds the on-chain sales cap.",ExceedsPrincipalCap:"The advance exceeds the maximum principal.",ExceedsFeeCap:"The fee exceeds the lending policy.",InvalidSplit:"The repayment share falls outside policy.",InvalidTerm:"The term falls outside policy.",TooFewPayers:"The merchant needs more distinct payers.",InsufficientLiquidity:"The vault has insufficient idle capital.",NoOpenLien:"The merchant has no eligible open advance.",NotMature:"The advance has not reached maturity.",EnforcedPause:"New advances are paused.",ExpectedPause:"The vault is already accepting advances.",OwnableUnauthorizedAccount:"Only the vault owner can perform this action."
+};
 /** Turns wallet / RPC / revert errors into one sentence a user can act on. */
 export function explain(error: unknown): string {
   if (!(error instanceof Error)) return "Something went wrong. Try again.";
@@ -11,6 +15,7 @@ export function explain(error: unknown): string {
     const revert = error.walk((e) => e instanceof ContractFunctionRevertedError);
     if (revert instanceof ContractFunctionRevertedError) {
       const name = revert.data?.errorName;
+      if(name && contractErrors[name]) return contractErrors[name];
       if (name === "AlreadyPaid") return "This order is already paid. Start a new order.";
       if (name === "ZeroAmount") return "The amount must be more than zero.";
       const reason = revert.reason ?? "";

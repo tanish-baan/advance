@@ -2,13 +2,13 @@ import "server-only";
 const hits = new Map<string, number[]>();
 export function limited(bucket: string, max: number): boolean {
   const now = Date.now();
-  const recent = (hits.get(bucket) ?? []).filter((t) => now - t < 60_000);
-  recent.push(now);
-  hits.set(bucket, recent);
-  if (hits.size > 10_000) {
-    for (const [k, times] of hits) if (times.every((t) => now - t >= 60_000)) hits.delete(k);
+  const recent = (hits.get(bucket) ?? []).filter(t=>now-t < 60_000);
+  if(recent.length >= max)return true;
+  if(!hits.has(bucket) && hits.size>=10_000){
+    for(const [key,times] of hits)if(now-times[times.length-1]>=60_000)hits.delete(key);
+    if(hits.size>=10_000)return true;
   }
-  return recent.length > max;
+  recent.push(now);hits.set(bucket,recent);return false;
 }
 
 export function clientIp(req: Request): string {
