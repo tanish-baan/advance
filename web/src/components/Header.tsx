@@ -9,9 +9,9 @@ import { GitHubIcon } from "./Icons";
 import { useNetwork } from "@/lib/network";
 
 const links = [
-  { href: "/", label: "Setup" },
-  { href: "/checkout", label: "Checkout" },
-  { href: "/activity", label: "Activity" },
+  { href: "/", label: "Overview" },
+  { href: "/merchant", label: "Merchant" },
+  { href: "/lender", label: "Lender" },
   { href: "/docs", label: "Docs" },
 ];
 
@@ -27,7 +27,7 @@ export function Header() {
         <div className="shell">
           <Link href="/" className="brand">
             <span className="brand-mark" aria-hidden="true" />
-            <span className="brand-name">Aevum Starter Kit</span>
+            <span className="brand-name">Advance</span>
           </Link>
           <nav className="nav" aria-label="Main">
             {links.map((l) => {
@@ -40,10 +40,10 @@ export function Header() {
             })}
           </nav>
           <div className="topbar-end">
-            <a className="gh-link" href={repoUrl} target="_blank" rel="noreferrer" title="Source code on GitHub">
+            {process.env.NEXT_PUBLIC_REPO_URL && <a className="gh-link" href={repoUrl} target="_blank" rel="noreferrer" title="Source code on GitHub">
               <GitHubIcon />
               <span>GitHub</span>
-            </a>
+            </a>}
             {networks.length > 1 && (
               <div className="net-switch" role="radiogroup" aria-label="Network">
                 {networks.map((n) => (
