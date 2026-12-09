@@ -18,7 +18,10 @@
     "react": "19.2.0",
     "react-dom": "19.2.0",
     "viem": "2.57.12",
-    "wagmi": "2.19.5"
+    "wagmi": "2.19.5",
+    "@advance/core": "workspace:*",
+    "zod": "^3.25.76",
+    "server-only": "0.0.1"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",

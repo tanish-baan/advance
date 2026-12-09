@@ -38,6 +38,7 @@ test-fork: ## Tests against the real tUSD8 on a local fork of Aevum (no funds ne
 
 check: build test test-fork ## Everything CI runs
 	pnpm -r typecheck
+	pnpm -r test
 
 anvil: ## Empty local chain (31337) with Aevum's EVM rules
 	anvil --hardfork shanghai
@@ -81,3 +82,10 @@ deal: ## `make fork` only: give TO AMOUNT tUSD8 and 10 tQDAY for gas
 
 dev: ## Start the web app on http://localhost:3000
 	pnpm dev
+
+deploy-advance-aevum: ## Deploy Advance on Aevum with ACCOUNT and UNDERWRITER_ADDRESS
+	@test -n "$(ACCOUNT)" && test -n "$(UNDERWRITER_ADDRESS)"
+	cd contracts && forge script script/DeployAdvance.s.sol --rpc-url $(AEVUM_RPC) --broadcast --legacy --account "$(ACCOUNT)"
+
+deploy-advance-local: ## Deploy Advance on local Anvil with UNDERWRITER_ADDRESS
+	cd contracts && forge script script/DeployAdvance.s.sol --rpc-url $(LOCAL_RPC) --broadcast --legacy --unlocked --sender $(ANVIL_0)
