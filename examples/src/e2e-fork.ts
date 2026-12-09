@@ -13,6 +13,8 @@ const transport=http("http://127.0.0.1:8555"),client=createPublicClient({chain,t
 assert.equal(await client.getChainId(),440050,"Start an isolated Aevum fork on port 8555.");
 const mnemonic="test test test test test test test test test test test junk";
 const [owner,merchant,underwriter,quoter,relayer,...payers]=Array.from({length:9},(_,addressIndex)=>mnemonicToAccount(mnemonic,{addressIndex}));
+// Reset local gas balances so repeated runs also work on high-fee fork blocks.
+for(const actor of [owner,merchant,relayer,...payers])await test.setBalance({address:actor.address,value:10n**36n});
 const wallet=createWalletClient({chain,transport});
 async function receipt(hash:Hex){const r=await client.waitForTransactionReceipt({hash});assert.equal(r.status,"success");return r;}
 async function send(account:typeof owner|Address,to:Address,data:Hex){return receipt(await wallet.sendTransaction({account,to,data,type:"legacy"}));}
@@ -27,7 +29,7 @@ await send(owner,vault,encodeFunctionData({abi:vaultAbi,functionName:"setPolicy"
 await send(owner,vault,encodeFunctionData({abi:vaultAbi,functionName:"setUnderwriter",args:[underwriter.address]}));
 const minter="0x4d4b7031D35B74215bebe33F6AF6e682Ea99d0b1";
 const mintAbi=parseAbi(["function configureMinter(address,uint256) returns (bool)","function mint(address,uint256) returns (bool)"]);
-await test.impersonateAccount({address:minter});await test.setBalance({address:minter,value:10n**18n});
+await test.impersonateAccount({address:minter});await test.setBalance({address:minter,value:10n**36n});
 try{await send(minter,token,encodeFunctionData({abi:mintAbi,functionName:"configureMinter",args:[minter,1000000000n]}));for(const a of [owner,...payers])await send(minter,token,encodeFunctionData({abi:mintAbi,functionName:"mint",args:[a.address,25000000n]}));}finally{await test.stopImpersonatingAccount({address:minter});}
 await send(owner,token,encodeFunctionData({abi:erc20Abi,functionName:"approve",args:[vault,6000000n]}));
 await send(owner,vault,encodeFunctionData({abi:vaultAbi,functionName:"fund",args:[6000000n]}));
@@ -39,7 +41,7 @@ for(let i=0;i<12;i++){
 }
 const web=fileURLToPath(new URL("../../web/",import.meta.url)),port=process.env.E2E_PORT??"3045",base="http://127.0.0.1:"+port;
 const key=(account:typeof owner)=>{const bytes=account.getHdKey().privateKey;assert.ok(bytes);return "0x"+Buffer.from(bytes).toString("hex");};
-const server=spawn(process.execPath,["node_modules/next/dist/bin/next","dev","--webpack","--hostname","127.0.0.1","--port",port],{cwd:web,stdio:["ignore","inherit","inherit"],env:{...process.env,NEXT_PUBLIC_NETWORKS:"fork",NEXT_PUBLIC_ROUTER_FORK:router,NEXT_PUBLIC_VAULT_FORK:vault,NEXT_PUBLIC_DEPLOY_BLOCK_FORK:String(startBlock),NEXT_PUBLIC_DEMO_MERCHANT:merchant.address,UNDERWRITER_PRIVATE_KEY:key(underwriter),QUOTE_SIGNER_PRIVATE_KEY:key(quoter),RELAYER_PRIVATE_KEY:key(relayer),LLM_PROVIDER:"none",DEMO_REDTEAM:"1"}});
+const server=spawn(process.execPath,["node_modules/next/dist/bin/next","dev","--webpack","--hostname","127.0.0.1","--port",port],{cwd:web,stdio:["ignore","inherit","inherit"],env:{...process.env,ADVANCE_FORK_DEMO:"1",NEXT_PUBLIC_NETWORKS:"fork",NEXT_PUBLIC_ROUTER_FORK:router,NEXT_PUBLIC_VAULT_FORK:vault,NEXT_PUBLIC_DEPLOY_BLOCK_FORK:String(startBlock),NEXT_PUBLIC_DEMO_MERCHANT:merchant.address,UNDERWRITER_PRIVATE_KEY:key(underwriter),QUOTE_SIGNER_PRIVATE_KEY:key(quoter),RELAYER_PRIVATE_KEY:key(relayer),LLM_PROVIDER:"none",DEMO_REDTEAM:"1"}});
 async function post(path:string,body:unknown){const res=await fetch(base+path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body,(_,v:unknown)=>typeof v==="bigint"?v.toString():v)});const data=await res.json();assert.equal(res.status,200,JSON.stringify(data));return data;}
 try{
  let ready=false;for(let i=0;i<90;i++){if(server.exitCode!==null)throw new Error("Web server exited.");try{if((await fetch(base+"/api/relay")).ok){ready=true;break;}}catch{}await delay(1000);}assert.ok(ready,"Web server did not become ready.");
@@ -63,4 +65,7 @@ try{
  const after=await client.readContract({address:router,abi:routerAbi,functionName:"paymentOf",args:[merchant.address,nextQuote.orderId]});assert.equal(after[3],0n);
  assert.equal(await client.readContract({address:vault,abi:vaultAbi,functionName:"liquidity"}),6000000n+offer.fee);
  console.log("Fork lifecycle passed.",{router,vault,merchant:merchant.address,receipt:base+"/receipts/"+merchant.address+"/"+q.orderId+"?chainId="+chain.id});
+ const liens=await (await fetch(base+"/api/liens?chainId="+chain.id)).json();
+ assert.equal(liens.find((l:{merchant:string})=>l.merchant.toLowerCase()===merchant.address.toLowerCase())?.status,"Repaid");
+ if(process.argv.includes("--serve")){console.log("Demo server ready at "+base);await new Promise<void>(resolve=>{process.once("SIGINT",resolve);process.once("SIGTERM",resolve);});}
 }finally{server.kill("SIGTERM");}

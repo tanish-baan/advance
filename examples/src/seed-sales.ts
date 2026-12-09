@@ -21,6 +21,7 @@ for(let i=0;i<12;i++){
  const qs=await quoteSigner.signTypedData(quoteData(chain.id,router,quote));
  const nonce=await client.readContract({...contract,functionName:"authorizationNonce",args:[merchant,quote.orderId]});
  const auth=parseSignature(await payer.signTypedData(checkoutTypedData(chain.id,token,{from:payer.address,to:router,value:quote.amount,nonce,...window})));
- const {request}=await client.simulateContract({...contract,account:relayer,functionName:"payWithAuthorization",args:[quote,qs,{from:payer.address,...window,v:27+auth.yParity,r:auth.r,s:auth.s}]});
- const hash=await wallet.writeContract({...request,type:"legacy"});const receipt=await client.waitForTransactionReceipt({hash});if(receipt.status!=="success")throw Error("Seed payment failed: "+hash);console.log(i+1,hash);
+ const call={...contract,account:relayer,functionName:"payWithAuthorization",args:[quote,qs,{from:payer.address,...window,v:27+auth.yParity,r:auth.r,s:auth.s}]} as const;
+ await client.simulateContract(call);
+ const hash=await wallet.writeContract({...call,type:"legacy"});const receipt=await client.waitForTransactionReceipt({hash});if(receipt.status!=="success")throw Error("Seed payment failed: "+hash);console.log(i+1,hash);
 }
