@@ -1,3 +1,4 @@
+import {limited,clientIp} from "@/server/limits";
 import { NextResponse } from "next/server";
 import {
   BaseError,
@@ -7,14 +8,14 @@ import {
   isAddress,
   isHex,
   parseSignature,
-  parseUnits,
+  recoverTypedDataAddress,
   type Hex,
 } from "viem";
 import { nonceManager, privateKeyToAccount, type PrivateKeyAccount } from "viem/accounts";
-import { aevumFork, checkoutAbi, isAnvilAccount, localAnvil, TUSD8_DECIMALS } from "@aevum-kit/aevum";
+import { aevumFork, revenueRouterAbi, isAnvilAccount, localAnvil } from "@aevum-kit/aevum";
 import { defaultNetwork, networkByChainId, type Network } from "@/lib/env";
 import { explain } from "@/lib/errors";
-import { priceOf } from "@/lib/order";
+import { quoteData } from "@advance/core";
 
 /**
  * The relayer behind "Gasless" checkout. The buyer only signs; this route submits
@@ -61,18 +62,6 @@ function usable(account: PrivateKeyAccount | undefined, net: Network): PrivateKe
 }
 
 // ---- in-memory limits (see the note at the top) ----
-const hits = new Map<string, number[]>();
-function limited(bucket: string, max: number): boolean {
-  const now = Date.now();
-  const recent = (hits.get(bucket) ?? []).filter((t) => now - t < 60_000);
-  recent.push(now);
-  hits.set(bucket, recent);
-  if (hits.size > 10_000) {
-    for (const [k, times] of hits) if (times.every((t) => now - t >= 60_000)) hits.delete(k);
-  }
-  return recent.length > max;
-}
-
 let day = "";
 let sentToday = 0;
 function overDailyLimit(): boolean {
@@ -98,14 +87,6 @@ function claimInFlight(key: string): boolean {
  * Set TRUSTED_IP_HEADER to the header your host sets itself (Vercel: x-vercel-forwarded-for,
  * Cloudflare: cf-connecting-ip). Otherwise this takes the entry your own proxy appended last.
  */
-function clientIp(req: Request): string {
-  const trusted = process.env.TRUSTED_IP_HEADER?.trim().toLowerCase();
-  if (trusted) return req.headers.get(trusted)?.split(",")[0]?.trim() || "unknown";
-  const xff = req.headers.get("x-forwarded-for");
-  if (xff) return xff.split(",").at(-1)?.trim() || "unknown";
-  return req.headers.get("x-real-ip")?.trim() || "unknown";
-}
-
 const isUint = (v: unknown): v is string => typeof v === "string" && /^\d{1,78}$/.test(v);
 const fail = (error: string, status = 400) => NextResponse.json({ error }, { status });
 
@@ -119,7 +100,7 @@ function networkFor(chainId: unknown): Network | undefined {
 export async function GET(req: Request) {
   const net = networkFor(new URL(req.url).searchParams.get("chainId"));
   const account = net ? usable(relayer(), net) : undefined;
-  return NextResponse.json({ enabled: Boolean(account && net?.checkout), relayer: account?.address ?? null });
+  return NextResponse.json({ enabled: Boolean(account && net?.router), relayer: account?.address ?? null });
 }
 
 export async function POST(req: Request) {
@@ -128,6 +109,7 @@ export async function POST(req: Request) {
   let body: Record<string, unknown>;
   try {
     body = await req.json();
+    if (!body || typeof body !== "object") return fail("Invalid request.");
   } catch {
     return fail("Invalid JSON.");
   }
@@ -136,27 +118,28 @@ export async function POST(req: Request) {
   const net = networkFor(body.chainId);
   if (!net) return fail("This network isn't enabled in the app.");
   const account = usable(relayer(), net);
-  const checkoutAddress = net.checkout;
+  const checkoutAddress = net.router;
   if (!account || !checkoutAddress) {
     // Which settings are missing is useful while you build, and nobody else's business once deployed.
     return fail(
       isDev
-        ? `Gasless mode is off on ${net.label}. Set RELAYER_PRIVATE_KEY (not an anvil key, except on local chains) and NEXT_PUBLIC_CHECKOUT_${net.key.toUpperCase()} in web/.env.local.`
+        ? `Gasless mode is off on ${net.label}. Set RELAYER_PRIVATE_KEY (not an anvil key, except on local chains) and NEXT_PUBLIC_ROUTER_${net.key.toUpperCase()} in web/.env.local.`
         : "Gasless mode isn't available right now. Use Standard mode.",
       503,
     );
   }
 
-  const { orderId, from, amount, validAfter, validBefore, signature } = body;
+  const { merchant, orderId, expiresAt, quoteSignature, from, amount, validAfter, validBefore, signature } = body;
   if (
     !(typeof orderId === "string" && isHex(orderId) && orderId.length === 66) ||
     !(typeof from === "string" && isAddress(from)) ||
+    !(typeof merchant === "string" && isAddress(merchant)) || !isUint(expiresAt) ||
+    !(typeof quoteSignature === "string" && isHex(quoteSignature) && quoteSignature.length === 132) ||
     !isUint(amount) || !isUint(validAfter) || !isUint(validBefore) ||
     !(typeof signature === "string" && isHex(signature))
   ) {
     return fail("Malformed payment request.");
   }
-  if (BigInt(amount) !== parseUnits(priceOf(orderId), TUSD8_DECIMALS)) return fail("The amount doesn't match this order's price.");
   const now = BigInt(Math.floor(Date.now() / 1000));
   if (BigInt(validBefore) > now + MAX_WINDOW_SECONDS) return fail("Signature window is too long (max 1 hour).");
   if (limited(`payer:${from.toLowerCase()}`, PER_PAYER_PER_MINUTE)) return fail("Too many payments from this address. Wait a minute.", 429);
@@ -173,10 +156,16 @@ export async function POST(req: Request) {
   const client = createPublicClient({ chain: net.chain, transport });
   const wallet = createWalletClient({ account, chain: net.chain, transport });
 
-  const flightKey = `${net.chain.id}:${orderId.toLowerCase()}`;
+  const quote = {merchant, orderId, amount:BigInt(amount), expiresAt:BigInt(expiresAt)};
+  const flightKey = `${net.chain.id}:${merchant.toLowerCase()}:${orderId.toLowerCase()}`;
   if (!claimInFlight(flightKey)) return fail("This order is already being submitted.", 409);
   try {
-    if (await client.readContract({ address: checkoutAddress, abi: checkoutAbi, functionName: "isPaid", args: [orderId] })) {
+    const [expected,recovered]=await Promise.all([
+      client.readContract({address:checkoutAddress,abi:revenueRouterAbi,functionName:"quoteSignerOf",args:[merchant]}),
+      recoverTypedDataAddress({...quoteData(net.chain.id,checkoutAddress,quote),signature:quoteSignature})
+    ]);
+    if(expected.toLowerCase()!==recovered.toLowerCase()) {inFlight.delete(flightKey);return fail("Invalid merchant quote.");}
+    if (await client.readContract({ address: checkoutAddress, abi: revenueRouterAbi, functionName: "isPaid", args: [merchant,orderId] })) {
       inFlight.delete(flightKey);
       return fail("This order is already paid. Start a new order.", 409);
     }
@@ -188,13 +177,14 @@ export async function POST(req: Request) {
     const call = {
       account,
       address: checkoutAddress,
-      abi: checkoutAbi,
+      abi: revenueRouterAbi,
       functionName: "payWithAuthorization",
-      args: [orderId, from, BigInt(amount), BigInt(validAfter), BigInt(validBefore), vNum, r, s],
+      args: [quote, quoteSignature, {from,validAfter:BigInt(validAfter),validBefore:BigInt(validBefore),v:vNum,r,s}],
     } as const;
     await client.simulateContract(call);
-    const hash = await wallet.writeContract({ ...call, type: "legacy" });
+    if(overDailyLimit()){inFlight.delete(flightKey);return fail("Daily limit reached.",503);}
     sentToday++;
+    const hash = await wallet.writeContract({ ...call, type: "legacy" });
     return NextResponse.json({ hash });
   } catch (e) {
     inFlight.delete(flightKey);
@@ -203,6 +193,6 @@ export async function POST(req: Request) {
       console.error("[relay] relayer is out of gas", account.address);
       return fail("The relayer is out of gas. Use Standard mode for now.", 503);
     }
-    return fail(explain(e));
+    return fail("Payment could not be submitted. Check the quote, balance, and signature.");
   }
 }

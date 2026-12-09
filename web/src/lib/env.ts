@@ -10,6 +10,8 @@ export interface Network {
   chain: Chain;
   /** Your Checkout on this network, if you deployed one. */
   checkout?: Address;
+  router?: Address;
+  vault?: Address;
   /** Only scan events from this block onward on the Activity page. */
   deployBlock?: bigint;
   /** Explorer links only make sense on the real testnet. */
@@ -26,6 +28,8 @@ const all: Record<NetworkKey, Network> = {
     label: "Aevum testnet",
     chain: aevumTestnet,
     checkout: address(process.env.NEXT_PUBLIC_CHECKOUT_AEVUM),
+    router: address(process.env.NEXT_PUBLIC_ROUTER_AEVUM),
+    vault: address(process.env.NEXT_PUBLIC_VAULT_AEVUM),
     deployBlock: block(process.env.NEXT_PUBLIC_DEPLOY_BLOCK_AEVUM),
     hasExplorer: true,
   },
@@ -34,6 +38,8 @@ const all: Record<NetworkKey, Network> = {
     label: "Local fork",
     chain: aevumFork,
     checkout: address(process.env.NEXT_PUBLIC_CHECKOUT_FORK),
+    router: address(process.env.NEXT_PUBLIC_ROUTER_FORK),
+    vault: address(process.env.NEXT_PUBLIC_VAULT_FORK),
     deployBlock: block(process.env.NEXT_PUBLIC_DEPLOY_BLOCK_FORK),
     hasExplorer: false,
   },
@@ -42,7 +48,9 @@ const all: Record<NetworkKey, Network> = {
     label: "Local anvil",
     chain: localAnvil,
     checkout: address(process.env.NEXT_PUBLIC_CHECKOUT_LOCAL),
-    deployBlock: undefined,
+    router: address(process.env.NEXT_PUBLIC_ROUTER_LOCAL),
+    vault: address(process.env.NEXT_PUBLIC_VAULT_LOCAL),
+    deployBlock: block(process.env.NEXT_PUBLIC_DEPLOY_BLOCK_LOCAL),
     hasExplorer: false,
   },
 };
