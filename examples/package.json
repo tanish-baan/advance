@@ -11,9 +11,9 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@advance/core": "workspace:*",
     "@aevum-kit/aevum": "workspace:*",
-    "viem": "2.57.12",
-    "@advance/core": "workspace:*"
+    "viem": "2.58.10"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",
