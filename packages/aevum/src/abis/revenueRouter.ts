@@ -709,6 +709,11 @@ export const revenueRouterAbi = [
   },
   {
     "type": "error",
+    "name": "InvalidPayout",
+    "inputs": []
+  },
+  {
+    "type": "error",
     "name": "InvalidShortString",
     "inputs": []
   },

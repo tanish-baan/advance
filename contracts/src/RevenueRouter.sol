@@ -67,6 +67,7 @@ contract RevenueRouter is IRevenueRouter, EIP712, ReentrancyGuard {
     error ZeroAddress();
     error InvalidWindow();
     error PayoutLocked();
+    error InvalidPayout();
     error ZeroAmount();
     error AmountTooLarge();
     error QuoteExpired();
@@ -87,6 +88,7 @@ contract RevenueRouter is IRevenueRouter, EIP712, ReentrancyGuard {
     function registerMerchant(address payout, address signer) external {
         if (merchants[msg.sender].payout != address(0)) revert AlreadyRegistered();
         if (payout == address(0) || signer == address(0)) revert ZeroAddress();
+        if (payout == address(this)) revert InvalidPayout();
         merchants[msg.sender] = Merchant(payout, signer, uint64(block.timestamp));
         emit MerchantRegistered(msg.sender, payout, signer);
     }
@@ -94,6 +96,7 @@ contract RevenueRouter is IRevenueRouter, EIP712, ReentrancyGuard {
     function setPayout(address payout) external {
         if (merchants[msg.sender].payout == address(0)) revert NotRegistered();
         if (payout == address(0)) revert ZeroAddress();
+        if (payout == address(this)) revert InvalidPayout();
         if (vault.hasOpenLien(msg.sender)) revert PayoutLocked();
         merchants[msg.sender].payout = payout;
         emit PayoutChanged(msg.sender, payout);
