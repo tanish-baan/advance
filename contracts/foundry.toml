@@ -19,3 +19,10 @@ local = "http://127.0.0.1:8545"
 
 [fmt]
 line_length = 110
+
+[profile.default.fuzz]
+runs = 1000
+
+[profile.default.invariant]
+runs = 256
+depth = 64
