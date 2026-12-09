@@ -86,6 +86,10 @@ dev: ## Start the web app on http://localhost:3000
 deploy-advance-aevum: ## Deploy Advance on Aevum with ACCOUNT and UNDERWRITER_ADDRESS
 	@test -n "$(ACCOUNT)" && test -n "$(UNDERWRITER_ADDRESS)"
 	cd contracts && forge script script/DeployAdvance.s.sol --rpc-url $(AEVUM_RPC) --broadcast --legacy --account "$(ACCOUNT)"
+	node tools/deployment.mjs
 
 deploy-advance-local: ## Deploy Advance on local Anvil with UNDERWRITER_ADDRESS
 	cd contracts && forge script script/DeployAdvance.s.sol --rpc-url $(LOCAL_RPC) --broadcast --legacy --unlocked --sender $(ANVIL_0)
+
+fork-e2e: build ## Test the real web APIs and contracts against a running make fork
+	pnpm --filter examples exec tsx src/e2e-fork.ts
