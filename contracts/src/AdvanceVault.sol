@@ -87,15 +87,25 @@ contract AdvanceVault is IAdvanceVault, EIP712, Ownable2Step, Pausable, Reentran
     error InsufficientLiquidity();
     error NoOpenLien();
     error NotMature();
+    /// @notice The lender deposited capital available for new advances.
     event Funded(uint256 amount);
+    /// @notice The lender withdrew idle capital.
     event Withdrawn(address indexed to, uint256 amount);
+    /// @notice The owner changed the policy applied at acceptance.
     event PolicyUpdated(Policy policy);
+    /// @notice New offers must be signed by this address.
     event UnderwriterUpdated(address indexed underwriter);
+    /// @notice The vault permanently bound its authorized checkout.
     event RouterBound(address indexed router);
+    /// @notice The nonce can no longer be used to accept an offer.
     event OfferCancelled(uint256 indexed nonce);
+    /// @notice The merchant accepted an advance and principal was disbursed.
     event OfferAccepted(address indexed merchant, uint256 indexed nonce, uint256 principal, uint256 fee);
+    /// @notice A collection was allocated between principal and fee.
     event Repayment(address indexed merchant, uint256 amount, uint256 principalPaid, uint256 feePaid);
+    /// @notice The entire principal and fee have been collected.
     event LienRepaid(address indexed merchant);
+    /// @notice Unpaid principal moved from active to defaulted exposure.
     event LienDefaulted(address indexed merchant, uint256 principalRemaining);
 
     constructor(IERC20 asset, address lender) Ownable(lender) EIP712("Advance", "1") {
@@ -103,6 +113,7 @@ contract AdvanceVault is IAdvanceVault, EIP712, Ownable2Step, Pausable, Reentran
         token = asset;
     }
 
+    /// @notice Permanently authorize the router that records revenue and collects repayments.
     function bindRouter(IRevenueRouter r) external onlyOwner {
         if (address(router) != address(0)) revert RouterAlreadyBound();
         if (address(r).code.length == 0) revert ZeroAddress();
@@ -110,12 +121,14 @@ contract AdvanceVault is IAdvanceVault, EIP712, Ownable2Step, Pausable, Reentran
         emit RouterBound(address(r));
     }
 
+    /// @notice Rotate the address authorized to sign and cancel offers.
     function setUnderwriter(address signer) external onlyOwner {
         if (signer == address(0)) revert ZeroAddress();
         underwriter = signer;
         emit UnderwriterUpdated(signer);
     }
 
+    /// @notice Set limits checked at acceptance, including for previously signed offers.
     function setPolicy(Policy calldata p) external onlyOwner {
         if (
             p.maxAdvanceBps > BPS || p.maxFeeBps > 3000 || p.minSplitBps == 0 || p.maxSplitBps > 5000
@@ -125,14 +138,17 @@ contract AdvanceVault is IAdvanceVault, EIP712, Ownable2Step, Pausable, Reentran
         emit PolicyUpdated(p);
     }
 
+    /// @notice Suspend acceptance of new advances.
     function pause() external onlyOwner {
         _pause();
     }
 
+    /// @notice Resume acceptance under the current policy.
     function unpause() external onlyOwner {
         _unpause();
     }
 
+    /// @notice Deposit approved tokens into available lending capital.
     function fund(uint256 amount) external onlyOwner nonReentrant {
         if (amount == 0) revert ZeroAmount();
         liquidity += amount;
@@ -140,6 +156,7 @@ contract AdvanceVault is IAdvanceVault, EIP712, Ownable2Step, Pausable, Reentran
         emit Funded(amount);
     }
 
+    /// @notice Transfer up to the tracked idle capital to the chosen recipient.
     function withdraw(uint256 amount, address to) external onlyOwner nonReentrant {
         if (to == address(0)) revert ZeroAddress();
         if (amount > liquidity) revert InsufficientLiquidity();
@@ -148,21 +165,25 @@ contract AdvanceVault is IAdvanceVault, EIP712, Ownable2Step, Pausable, Reentran
         emit Withdrawn(to, amount);
     }
 
+    /// @notice Invalidate a nonce as owner or current underwriter.
     function cancelOffer(uint256 nonce) external {
         if (msg.sender != owner() && msg.sender != underwriter) revert Unauthorized();
         nonceUsed[nonce] = true;
         emit OfferCancelled(nonce);
     }
 
+    /// @notice Return the EIP-712 digest bound to this chain and vault.
     function hashOffer(Offer calldata o) public view returns (bytes32) {
         return _hashTypedDataV4(keccak256(abi.encode(OFFER_TYPEHASH, o)));
     }
 
+    /// @notice Return true for active and defaulted liens with unpaid debt.
     function hasOpenLien(address m) public view returns (bool) {
         LienStatus s = lienOf[m].status;
         return s == LienStatus.Active || s == LienStatus.Defaulted;
     }
 
+    /// @notice Return principal plus fee less all repayments, in token base units.
     function outstanding(address m) public view returns (uint256) {
         Lien memory l = lienOf[m];
         return uint256(l.principal) + l.fee - l.repaid;
@@ -173,6 +194,7 @@ contract AdvanceVault is IAdvanceVault, EIP712, Ownable2Step, Pausable, Reentran
         return volume * policy.maxAdvanceBps / BPS;
     }
 
+    /// @notice Return the largest principal allowed by volume, policy and current liquidity.
     function quoteMax(address m) external view returns (uint256) {
         if (
             paused() || address(router) == address(0) || hasOpenLien(m) || hasDefaulted[m]
@@ -182,6 +204,7 @@ contract AdvanceVault is IAdvanceVault, EIP712, Ownable2Step, Pausable, Reentran
         return Math.min(Math.min(_volumeCap(m), policy.maxPrincipal), liquidity);
     }
 
+    /// @notice Accept a signed offer and transfer principal to the registered payout.
     function accept(Offer calldata o, bytes calldata sig) external whenNotPaused nonReentrant {
         (address signer, ECDSA.RecoverError err,) = ECDSA.tryRecover(hashOffer(o), sig);
         if (err != ECDSA.RecoverError.NoError || signer != underwriter) revert InvalidSignature();
@@ -222,6 +245,7 @@ contract AdvanceVault is IAdvanceVault, EIP712, Ownable2Step, Pausable, Reentran
         emit OfferAccepted(msg.sender, o.nonce, o.principal, o.fee);
     }
 
+    /// @notice Book the router-funded share of a sale, rounding down and capping at debt.
     function collect(address m, uint256 gross) external returns (uint256 amount) {
         if (msg.sender != address(router)) revert Unauthorized();
         if (!hasOpenLien(m)) return 0;
@@ -230,6 +254,7 @@ contract AdvanceVault is IAdvanceVault, EIP712, Ownable2Step, Pausable, Reentran
         if (amount != 0) _apply(m, amount);
     }
 
+    /// @notice Pull approved funds from the caller, capped at the outstanding debt.
     function repay(address m, uint256 amount) external nonReentrant {
         if (!hasOpenLien(m)) revert NoOpenLien();
         if (amount == 0) revert ZeroAmount();
@@ -238,6 +263,7 @@ contract AdvanceVault is IAdvanceVault, EIP712, Ownable2Step, Pausable, Reentran
         token.safeTransferFrom(msg.sender, address(this), amount);
     }
 
+    /// @notice Mark an overdue active lien while keeping future collections enabled.
     function markDefault(address m) external {
         Lien storage l = lienOf[m];
         if (l.status != LienStatus.Active) revert NoOpenLien();
@@ -269,6 +295,7 @@ contract AdvanceVault is IAdvanceVault, EIP712, Ownable2Step, Pausable, Reentran
         }
     }
 
+    /// @notice Return idle liquidity, active principal, defaulted principal, lifetime advances and earned fees.
     function stats() external view returns (uint256, uint256, uint256, uint256, uint256) {
         return (liquidity, outstandingPrincipal, defaultedPrincipal, totalAdvanced, totalFeesEarned);
     }

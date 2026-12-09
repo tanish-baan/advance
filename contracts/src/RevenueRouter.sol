@@ -52,9 +52,13 @@ contract RevenueRouter is IRevenueRouter, EIP712, ReentrancyGuard {
     mapping(address => mapping(address => bool)) public seenPayer;
     mapping(address => uint256) public uniquePayersOf;
 
+    /// @notice A merchant registered its initial payout and quote signer.
     event MerchantRegistered(address indexed merchant, address payout, address quoteSigner);
+    /// @notice The merchant selected a new payout address.
     event PayoutChanged(address indexed merchant, address payout);
+    /// @notice The merchant selected a new signer for checkout quotes.
     event QuoteSignerChanged(address indexed merchant, address signer);
+    /// @notice A settled order records its gross amount and the portion routed to the lender.
     event Paid(
         address indexed merchant,
         bytes32 indexed orderId,
@@ -85,6 +89,7 @@ contract RevenueRouter is IRevenueRouter, EIP712, ReentrancyGuard {
         windowBuckets = window;
     }
 
+    /// @notice Register the caller once with its payout address and quote signer.
     function registerMerchant(address payout, address signer) external {
         if (merchants[msg.sender].payout != address(0)) revert AlreadyRegistered();
         if (payout == address(0) || signer == address(0)) revert ZeroAddress();
@@ -93,6 +98,7 @@ contract RevenueRouter is IRevenueRouter, EIP712, ReentrancyGuard {
         emit MerchantRegistered(msg.sender, payout, signer);
     }
 
+    /// @notice Change the caller's payout when it has no open lien.
     function setPayout(address payout) external {
         if (merchants[msg.sender].payout == address(0)) revert NotRegistered();
         if (payout == address(0)) revert ZeroAddress();
@@ -102,6 +108,7 @@ contract RevenueRouter is IRevenueRouter, EIP712, ReentrancyGuard {
         emit PayoutChanged(msg.sender, payout);
     }
 
+    /// @notice Change the signer whose quotes this merchant accepts.
     function setQuoteSigner(address signer) external {
         if (merchants[msg.sender].payout == address(0)) revert NotRegistered();
         if (signer == address(0)) revert ZeroAddress();
@@ -109,26 +116,32 @@ contract RevenueRouter is IRevenueRouter, EIP712, ReentrancyGuard {
         emit QuoteSignerChanged(msg.sender, signer);
     }
 
+    /// @notice Read the payout, signer and registration time for a merchant.
     function merchantOf(address merchant) external view returns (Merchant memory) {
         return merchants[merchant];
     }
 
+    /// @notice Read the address that must sign quotes for this merchant.
     function quoteSignerOf(address merchant) external view returns (address) {
         return merchants[merchant].quoteSigner;
     }
 
+    /// @notice Return the EIP-712 digest for a price quote on this router and chain.
     function hashQuote(Quote calldata q) public view returns (bytes32) {
         return _hashTypedDataV4(keccak256(abi.encode(QUOTE_TYPEHASH, q)));
     }
 
+    /// @notice Bind a buyer authorization to this router, merchant and order.
     function authorizationNonce(address merchant, bytes32 orderId) public view returns (bytes32) {
         return keccak256(abi.encode(address(this), merchant, orderId));
     }
 
+    /// @notice Check whether this merchant has already settled the order.
     function isPaid(address merchant, bytes32 orderId) public view returns (bool) {
         return paymentOf[merchant][orderId].payer != address(0);
     }
 
+    /// @notice Return the current absolute time bucket, rounding down.
     function currentBucket() public view returns (uint256) {
         return block.timestamp / bucketSeconds;
     }
@@ -143,6 +156,7 @@ contract RevenueRouter is IRevenueRouter, EIP712, ReentrancyGuard {
         }
     }
 
+    /// @notice Sum qualifying volume and payment count in the configured window.
     function trailingVolume(address merchant) external view returns (uint256 volume, uint256 count) {
         Bucket[] memory history = bucketsOf(merchant, windowBuckets);
         for (uint256 i = 0; i < history.length; ++i) {
@@ -151,12 +165,14 @@ contract RevenueRouter is IRevenueRouter, EIP712, ReentrancyGuard {
         }
     }
 
+    /// @notice Settle a signed quote with tokens previously approved by the buyer.
     function pay(Quote calldata q, bytes calldata sig) external nonReentrant {
         _record(q, sig, msg.sender);
         token.safeTransferFrom(msg.sender, address(this), q.amount);
         _settle(q, msg.sender);
     }
 
+    /// @notice Settle a quote with a buyer-signed EIP-3009 receive authorization.
     function payWithAuthorization(Quote calldata q, bytes calldata sig, Authorization calldata a)
         external
         nonReentrant
