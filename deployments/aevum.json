@@ -1,0 +1,24 @@
+{
+  "chainId": 44005,
+  "deployBlock": 5363968,
+  "vault": {
+    "address": "0x31726c32c2ae844655ed5ab30412b7e53077d79f",
+    "hash": "0x8bd5b3414e612856c8185dfd21daba24c6cc6e3a95807193c145ca9dccd7c2cf",
+    "block": 5363968
+  },
+  "router": {
+    "address": "0xbecd763058c88361f11de62bcbabbaf28d335ba3",
+    "hash": "0x5642f3623177022d1dccd5eb6b70a06a827ab35c8d48995a0b227d514a31f430",
+    "block": 5363968
+  },
+  "policy": {
+    "maxAdvanceBps": "5000",
+    "maxFeeBps": "1200",
+    "minSplitBps": "1000",
+    "maxSplitBps": "3000",
+    "maxTermSeconds": "172800",
+    "minUniquePayers": "3",
+    "maxPrincipal": "5000000"
+  },
+  "commit": "b131a5b18e34ca7f2727c007378694daa63b808f"
+}
