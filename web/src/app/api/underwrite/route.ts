@@ -12,6 +12,11 @@ export async function POST(req: Request) {
     if (limited("underwrite:" + clientIp(req), 10)) throw new HttpError(429, "Try again in a minute.");
     const { chainId, merchant, description } = input.parse(await req.json()),
       c = context(chainId);
+    // UNDERWRITE_ALLOWLIST (comma-separated addresses): when set, only these merchants are offered advances, so
+    // wash-traded merchants cannot draw on a public demo vault. Unset means every eligible merchant.
+    const allow = (process.env.UNDERWRITE_ALLOWLIST ?? "").split(",").map((a) => a.trim().toLowerCase()).filter(Boolean);
+    if (allow.length && !allow.includes(merchant.toLowerCase()))
+      throw new HttpError(403, "This demo underwrites its approved merchants only.");
     const { features, bounds } = await creditFile(c, merchant),
       assessment = assess(features, bounds);
     if (!assessment.approved)
