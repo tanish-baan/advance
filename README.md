@@ -2,9 +2,17 @@
 
 Advance gives stablecoin merchants working capital against their checkout revenue on QDay Aevum. A merchant reviews a signed offer, accepts it on-chain and receives tUSD8. Subsequent sales repay a fixed share until principal and fee are covered.
 
+![Advance landing page: stablecoin merchant cash advances, with the merchant console underwriting an offer](docs/screenshots/overview.png)
+
 **Live on QDay Aevum testnet (chain 44005).** App: **https://advance-delta.vercel.app** · Vault [`0x31726C32…D79f`](https://explorer-test.qday.info/address/0x31726C32c2Ae844655ed5aB30412b7E53077D79f) · Router [`0xBECd7630…5ba3`](https://explorer-test.qday.info/address/0xBECd763058C88361F11de62bcBaBbAF28D335ba3) · Token tUSD8 `0x456569838f1d43009A91ebA4263147Afd7233483`. Both contracts are **source-verified** on the explorer. Addresses, deployment block, policy and commit: [deployments/aevum.json](deployments/aevum.json).
 
 [Watch the narrated fork walkthrough (3 min 16 sec)](docs/advance-fork-demo.mp4) · [View the split receipt](docs/screenshots/receipt.png)
+
+| Storefront | Merchant offer |
+| --- | --- |
+| ![Coffee counter storefront: three receipt tickets with photos, the live merchant and lender split, and gasless pay buttons](docs/screenshots/storefront.png) | ![Merchant account: the sales credit file beside an AI-priced 0.6125 tUSD8 offer, capped on-chain at 0.875](docs/screenshots/merchant-offer.png) |
+| **Split receipt** | **Lender account** |
+| ![Receipt for a 1 tUSD8 sale: 0.85 to the merchant, 0.15 to the lender](docs/screenshots/receipt.png) | ![Lender account: vault ledger and the lending policy the contract enforces](docs/screenshots/lender.png) |
 
 ### One advance, start to finish, on public testnet
 
