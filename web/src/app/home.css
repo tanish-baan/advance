@@ -148,7 +148,6 @@ html .hero--centred .hero__lead, #how .card, html #limits .mo-la__sub { color: v
 
 /* phones: the pill keeps its fact, the limits keep their list */
 @media (max-width: 639px) {
-  #cap .split-copy > .t-lead { display: none; }
 }
 
 /* the close's name: Funnel Display's capitals rise above the kit's .86 line, so the clip box gets room above them */
@@ -301,3 +300,5 @@ html.js-reveal .guard:not(.is-in) .guard__step { opacity: 0; transform: translat
 .glass--term .ui-term { --fx-bg: #0d1c1f; --fx-surface: #132a2e; --fx-ink: #e3eeec; --fx-muted: #8aa5a3; --fx-accent: #7fd6bf;
   box-shadow: 0 30px 60px -30px rgb(4 22 26 / .8), 0 0 0 1px rgb(255 255 255 / .06); }
 #cap > .wrap > .grid { align-items: center; }
+.live__grid > div { display: grid; grid-template-rows: 1fr auto; }
+.live__grid dt { align-self: end; }
