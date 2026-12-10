@@ -67,7 +67,7 @@ make fork-e2e              # in another terminal with make fork running
 pnpm --filter web build
 ```
 
-The invariant suite exercises 256 sequences of 64 calls. Fixed Solidity and TypeScript vectors check both EIP-712 digests. The fork test uses the real tUSD8 authorization domain. Regenerate ABIs after contract edits with `make build && node tools/gen-abis.mjs`.
+The verified suite contains 28 local Foundry tests, four tests against the Aevum fork and 12 TypeScript tests. The invariant suite exercises 256 sequences of 64 calls. Fixed Solidity and TypeScript vectors check both EIP-712 digests. The fork test uses the real tUSD8 authorization domain. Regenerate ABIs after contract edits with `make build && node tools/gen-abis.mjs`.
 
 For an Aevum deployment, fund the owner with test gas, set `UNDERWRITER_ADDRESS` and run `make deploy-advance-aevum ACCOUNT=<cast-keystore-name>`. The Make target broadcasts legacy transactions and builds `deployments/aevum.json` from confirmed receipts, the policy and the local Git revision. Configure the web application from that manifest. Fund the vault, register the merchant and seed sales before requesting the first offer. [Deployment and demo operations](docs/DEMO.md)
 
