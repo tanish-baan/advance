@@ -135,3 +135,4 @@ table.table a { text-decoration: underline; text-underline-offset: 3px; text-dec
 .nav__logo .logo-mark { flex: none; }
 html.js-reveal .console [data-reveal] { transition-duration: .45s; }
 .directory__head h2 { font-size: var(--t-h3); }
+.nav__logo .logo-mark { width: 30px; height: 30px; }
