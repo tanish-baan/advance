@@ -28,33 +28,43 @@ export function LienTable() {
   });
   if (!net.vault) return null;
   return (
-    <section className="ledger">
-      <h2>Merchant advances</h2>
+    <section className="card m-nolift" aria-labelledby="liens-h">
+      <h2 id="liens-h">Merchant advances</h2>
       {query.data?.length ? (
-        <table>
-          <thead>
-            <tr>
-              <th>Merchant</th>
-              <th>Principal</th>
-              <th>Fee</th>
-              <th>Status</th>
-            </tr>
-          </thead>
-          <tbody>
-            {query.data.map((l) => (
-              <tr key={l.nonce}>
-                <td>
-                  <code title={l.merchant}>{l.merchant.slice(0, 8)}…</code>
-                </td>
-                <td>{money(BigInt(l.principal))}</td>
-                <td>{money(BigInt(l.fee))}</td>
-                <td>{net.hasExplorer ? <a href={txUrl(l.hash)}>{l.status} ↗</a> : l.status}</td>
+        <div className="table-wrap">
+          <table className="table">
+            <thead>
+              <tr>
+                <th>Merchant</th>
+                <th>Principal</th>
+                <th>Fee</th>
+                <th>Status</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {query.data.map((l) => (
+                <tr key={l.nonce}>
+                  <td>
+                    <code className="mono" title={l.merchant}>
+                      {l.merchant.slice(0, 8)}…
+                    </code>
+                  </td>
+                  <td>{money(BigInt(l.principal))}</td>
+                  <td>{money(BigInt(l.fee))}</td>
+                  <td>
+                    {net.hasExplorer ? (
+                      <a href={txUrl(l.hash)}>{l.status} ↗</a>
+                    ) : (
+                      <span className={"chip chip--" + l.status.toLowerCase()}>{l.status}</span>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       ) : (
-        <p>
+        <p className="t-small">
           {query.isLoading
             ? "Loading advances…"
             : query.isError

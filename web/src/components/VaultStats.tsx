@@ -19,10 +19,10 @@ export function VaultStats() {
     query: { enabled: !!net.vault, refetchInterval: 5000 },
   });
   return (
-    <section className="ledger">
-      <h2>Vault ledger</h2>
-      <p>{net.label} · tUSD8</p>
-      <dl>
+    <section className="card m-nolift" aria-labelledby="vault-h">
+      <h2 id="vault-h">Vault ledger</h2>
+      <p className="t-small">{net.label} · tUSD8, read every 5 seconds</p>
+      <dl className="kv kv--3">
         {[
           "Available capital",
           "Active principal",
@@ -37,9 +37,9 @@ export function VaultStats() {
         ))}
       </dl>
       {!net.vault ? (
-        <small>Awaiting vault deployment.</small>
+        <p className="t-small">Awaiting vault deployment.</p>
       ) : isError ? (
-        <small>Vault data is unavailable.</small>
+        <p className="t-small">Vault data is unavailable.</p>
       ) : null}
     </section>
   );

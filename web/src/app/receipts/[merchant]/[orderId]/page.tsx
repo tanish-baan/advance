@@ -33,22 +33,55 @@ export default async function Receipt({
       : [];
   const hash = events[0]?.transactionHash;
   return (
-    <main className="shell">
-      <p className="eyebrow">{net.label} · Receipt</p>
-      <h1>{money(amount)} tUSD8 paid</h1>
-      <p>{new Date(Number(time) * 1000).toISOString()}</p>
-      <dl className="ledger">
-        <dt>Merchant received</dt>
-        <dd>{money(amount - split)} tUSD8</dd>
-        <dt>Lender received</dt>
-        <dd>{money(split)} tUSD8</dd>
-        <dt>Paid by</dt>
-        <dd>{payer}</dd>
-        <dt>Order</dt>
-        <dd>{orderId}</dd>
-      </dl>
-      {hash && <a href={txUrl(hash)}>View payment transaction ↗</a>}
-      {net.hasExplorer && <a href={addressUrl(net.router)}>View router on the explorer ↗</a>}
+    <main id="top" className="console">
+      <div className="wrap">
+        <div className="receipt">
+          <header className="console__head">
+            <p className="t-label muted">{net.label} · Receipt</p>
+            <h1>{money(amount)} tUSD8 paid</h1>
+            <p className="t-lead">{new Date(Number(time) * 1000).toISOString()}</p>
+          </header>
+          <section className="card m-nolift" aria-labelledby="split-h">
+            <h2 id="split-h">How this payment was split</h2>
+            <dl className="kv">
+              <div>
+                <dt>Merchant received</dt>
+                <dd>
+                  {money(amount - split)}
+                  <small>tUSD8</small>
+                </dd>
+              </div>
+              <div>
+                <dt>Lender received</dt>
+                <dd>
+                  {money(split)}
+                  <small>tUSD8</small>
+                </dd>
+              </div>
+              <div>
+                <dt>Paid by</dt>
+                <dd className="mono">{payer}</dd>
+              </div>
+              <div>
+                <dt>Order</dt>
+                <dd className="mono">{orderId}</dd>
+              </div>
+            </dl>
+            <div className="btn-row">
+              {hash && (
+                <a className="link" href={txUrl(hash)}>
+                  View payment transaction
+                </a>
+              )}
+              {net.hasExplorer && (
+                <a className="link" href={addressUrl(net.router)}>
+                  View router on the explorer
+                </a>
+              )}
+            </div>
+          </section>
+        </div>
+      </div>
     </main>
   );
 }

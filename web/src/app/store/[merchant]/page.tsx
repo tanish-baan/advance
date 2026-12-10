@@ -11,7 +11,7 @@ import { hex, post, quoteWire } from "@/lib/wire";
 const items = [
   ["espresso", "Espresso", "1.00"],
   ["filter", "Filter coffee", "1.50"],
-  ["beans", "Sample bag", "2.00"],
+  ["beans", "Coffee beans", "2.00"],
 ] as const;
 export default function Store({ params }: { params: Promise<{ merchant: string }> }) {
   const { merchant } = use(params),
@@ -81,41 +81,62 @@ export default function Store({ params }: { params: Promise<{ merchant: string }
     nav.push(`/receipts/${merchant}/${quote.orderId}?chainId=${chainId}`);
   }
   return (
-    <main className="shell">
-      <header>
-        <p className="eyebrow">Merchant storefront</p>
-        <h1>Coffee counter</h1>
-        <p className="lede">Choose a coffee and pay in testnet tUSD8.</p>
-      </header>
-      <label>
-        Payment method{" "}
-        <select value={mode} onChange={(e) => setMode(e.target.value)}>
-          <option>Gasless</option>
-          <option>Standard</option>
-        </select>
-      </label>
-      <section className="steps">
-        {items.map(([sku, name, price]) => (
-          <article key={sku}>
-            <h2>{name}</h2>
-            <p>{price} tUSD8</p>
-            <button
-              disabled={!tx.account || !router || !data || tx.pending || !isAddress(merchant)}
-              onClick={() => tx.run(() => buy(sku))}
-            >
-              Pay {price} tUSD8
-            </button>
-          </article>
-        ))}
-      </section>
-      {!isAddress(merchant) ? (
-        <p>Invalid merchant address.</p>
-      ) : !router ? (
-        <p>Awaiting router deployment.</p>
-      ) : !tx.account ? (
-        <p>Connect a wallet to pay.</p>
-      ) : null}
-      <TxStatus tx={tx} />
+    <main id="top" className="console">
+      <div className="wrap">
+        <div className="store-head">
+          <header className="console__head" style={{ marginBottom: 0 }}>
+            <p className="t-label muted">Merchant storefront</p>
+            <h1>Coffee counter</h1>
+            <p className="t-lead">Choose a coffee and pay in testnet tUSD8. Every sale adds to this merchant&rsquo;s credit file.</p>
+          </header>
+          <div>
+            <div className="segmented" role="radiogroup" aria-label="Payment method">
+              {["Gasless", "Standard"].map((option) => (
+                <button
+                  key={option}
+                  type="button"
+                  role="radio"
+                  aria-checked={mode === option}
+                  onClick={() => setMode(option)}
+                >
+                  {option}
+                </button>
+              ))}
+            </div>
+            <p className="segmented-note">
+              {mode === "Gasless"
+                ? "You sign once; the relayer pays the gas."
+                : "You approve tUSD8, then pay from your wallet."}
+            </p>
+          </div>
+        </div>
+        <div className="grid">
+          {items.map(([sku, name, price]) => (
+            <article key={sku} className="card m-nolift product span-4">
+              <h2 className="t-card">{name}</h2>
+              <p className="product__price">
+                {price}
+                <small>tUSD8</small>
+              </p>
+              <button
+                className="btn btn--primary"
+                disabled={!tx.account || !router || !data || tx.pending || !isAddress(merchant)}
+                onClick={() => tx.run(() => buy(sku))}
+              >
+                Pay {price} tUSD8
+              </button>
+            </article>
+          ))}
+        </div>
+        {!isAddress(merchant) ? (
+          <p className="tx-status">Invalid merchant address.</p>
+        ) : !router ? (
+          <p className="tx-status">Awaiting router deployment.</p>
+        ) : !tx.account ? (
+          <p className="tx-status">Connect a wallet to pay.</p>
+        ) : null}
+        <TxStatus tx={tx} />
+      </div>
     </main>
   );
 }
