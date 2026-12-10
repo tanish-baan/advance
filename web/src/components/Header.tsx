@@ -16,10 +16,12 @@ import { Logo } from "./Logo";
 const bars =
   '<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
 
+const demoStore = process.env.NEXT_PUBLIC_DEMO_MERCHANT;
 const words = [
-  { href: "/merchant", label: "Merchants" },
-  { href: "/lender", label: "Lenders" },
-  { href: "/docs", label: "Docs" },
+  ...(demoStore ? [{ href: "/store/" + demoStore, match: ["/store", "/receipts"], label: "Store" }] : []),
+  { href: "/merchant", match: ["/merchant"], label: "Merchants" },
+  { href: "/lender", match: ["/lender"], label: "Lenders" },
+  { href: "/docs", match: ["/docs"], label: "Docs" },
 ];
 
 function Chevron() {
@@ -131,7 +133,7 @@ export function Header() {
             </div>
             {words.map((w) => (
               <div className="nav__item" key={w.href}>
-                <a className="nav__link" href={w.href} aria-current={pathname.startsWith(w.href) ? "page" : undefined}>
+                <a className="nav__link" href={w.href} aria-current={w.match.some((m) => pathname.startsWith(m)) ? "page" : undefined}>
                   {w.label}
                 </a>
               </div>
