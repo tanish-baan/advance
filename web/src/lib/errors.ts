@@ -57,8 +57,14 @@ export function explain(error: unknown): string {
       if (/allowance/i.test(reason)) return "The approval is lower than the order total. Approve again.";
       if (reason) return reason;
     }
-    if (/insufficient funds/i.test(error.message))
+    // wallets often bury the real reason in a nested cause: search the whole chain
+    const all = fullMessage(error);
+    if (/insufficient funds|gas required exceeds|exceeds balance|insufficient balance/i.test(all))
       return "Not enough tQDAY for gas. Get some from the faucet, or use Gasless mode.";
+    if (/unknown rpc error/i.test(error.shortMessage)) {
+      const detail = all.split(" | ").find((m) => !/unknown rpc error|version: viem|request arguments/i.test(m));
+      return detail ? `Your wallet's network returned an error: ${detail.split("\n")[0].slice(0, 160)}` : error.shortMessage;
+    }
     return error.shortMessage;
   }
   return error.message;

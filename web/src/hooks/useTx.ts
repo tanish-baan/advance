@@ -53,6 +53,9 @@ export function useTx() {
         sender: account.address,
       });
     }
+    // a fresh wallet has no gas: say so plainly instead of letting the wallet fail with an opaque RPC error
+    if ((await client.getBalance({ address: account.address })) === 0n)
+      throw new Error(`This wallet has no ${net.chain.nativeCurrency.symbol} to pay gas. Claim some from the QDay faucet, then try again.`);
     const h = await sender.sendTransactionAsync({ chainId: net.chain.id, to, data, type: "legacy" });
     return wait(h);
   }
