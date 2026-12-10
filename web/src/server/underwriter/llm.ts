@@ -23,7 +23,7 @@ export async function advise(base: Proposal, f: Features, p: Bounds, description
     proposal: base,
     mode: "deterministic",
     model: null as string | null,
-    rationale: `The sales window contains ${f.uniquePayers} distinct historical payers. The largest payer supplied ${(f.topShareBps / 100).toFixed(1)}% of recent volume. Principal and terms reflect this activity and available vault capital.`,
+    rationale: `The merchant has received qualifying payments from ${f.uniquePayers} distinct wallets since registration. The largest payer supplied ${(f.topShareBps / 100).toFixed(1)}% of recent volume. Principal and terms reflect this activity and available vault capital.`,
     riskFlags: [] as string[],
   };
   if (process.env.LLM_PROVIDER !== "openrouter" || !process.env.OPENROUTER_API_KEY) return fallback;
