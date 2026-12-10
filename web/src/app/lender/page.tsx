@@ -40,39 +40,79 @@ export default function Lender() {
       );
   }
   return (
-    <main className="shell">
-      <h1>Lender account</h1>
-      <VaultStats />
-      {data && (
-        <section className="ledger">
-          <h2>Lending policy</h2>
-          <p>
-            Advances are capped at {data[0][0] / 100}% of sales and {money(data[0][6])} tUSD8. A merchant
-            needs {data[0][5]} distinct payers.
-          </p>
-          <p>
-            The fee is capped at {data[0][1] / 100}%. Checkout collects {data[0][2] / 100}–{data[0][3] / 100}%
-            of each payment. Terms run up to {data[0][4] / 3600} hours.
-          </p>
-        </section>
-      )}
-      {data && tx.account?.toLowerCase() === data[1].toLowerCase() && (
-        <section>
-          <h2>Manage idle capital</h2>
-          <label>
-            Amount in tUSD8{" "}
-            <input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
-          </label>
-          <button disabled={tx.pending} onClick={() => tx.run(() => move(true))}>
-            Fund vault
-          </button>
-          <button disabled={tx.pending} onClick={() => tx.run(() => move(false))}>
-            Withdraw to owner
-          </button>
-        </section>
-      )}
-      <LienTable />
-      <TxStatus tx={tx} />
+    <main id="top" className="console">
+      <div className="wrap">
+        <header className="console__head">
+          <p className="t-label muted">{tx.net.label} · Lender</p>
+          <h1>Lender account</h1>
+          <p className="t-lead">Capital in the vault, what it has advanced and the policy the contract enforces on every offer.</p>
+        </header>
+        <div className="stack">
+          <VaultStats />
+          {data && (
+            <section className="card m-nolift" id="policy" aria-labelledby="policy-h">
+              <h2 id="policy-h">Lending policy</h2>
+              <dl className="kv kv--3">
+                <div>
+                  <dt>Advance cap</dt>
+                  <dd>
+                    {data[0][0] / 100}%<small>of sales</small>
+                  </dd>
+                </div>
+                <div>
+                  <dt>Largest advance</dt>
+                  <dd>
+                    {money(data[0][6])}
+                    <small>tUSD8</small>
+                  </dd>
+                </div>
+                <div>
+                  <dt>Distinct payers needed</dt>
+                  <dd>{data[0][5]}</dd>
+                </div>
+                <div>
+                  <dt>Fee cap</dt>
+                  <dd>
+                    {data[0][1] / 100}%<small>of principal</small>
+                  </dd>
+                </div>
+                <div>
+                  <dt>Split of each payment</dt>
+                  <dd>
+                    {data[0][2] / 100}–{data[0][3] / 100}%
+                  </dd>
+                </div>
+                <div>
+                  <dt>Longest term</dt>
+                  <dd>
+                    {data[0][4] / 3600}
+                    <small>hours</small>
+                  </dd>
+                </div>
+              </dl>
+            </section>
+          )}
+          {data && tx.account?.toLowerCase() === data[1].toLowerCase() && (
+            <section className="card m-nolift" aria-labelledby="capital-h">
+              <h2 id="capital-h">Manage idle capital</h2>
+              <label className="field">
+                Amount in tUSD8
+                <input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
+              </label>
+              <div className="btn-row">
+                <button className="btn btn--primary" disabled={tx.pending} onClick={() => tx.run(() => move(true))}>
+                  Fund vault
+                </button>
+                <button className="btn btn--secondary" disabled={tx.pending} onClick={() => tx.run(() => move(false))}>
+                  Withdraw to owner
+                </button>
+              </div>
+            </section>
+          )}
+          <LienTable />
+        </div>
+        <TxStatus tx={tx} />
+      </div>
     </main>
   );
 }

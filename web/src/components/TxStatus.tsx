@@ -2,7 +2,7 @@ import { txUrl } from "@aevum-kit/aevum";
 import type { useTx } from "@/hooks/useTx";
 export function TxStatus({ tx }: { tx: ReturnType<typeof useTx> }) {
   return (
-    <p role="status" aria-live="polite">
+    <p className="tx-status" role="status" aria-live="polite">
       {tx.message}{" "}
       {tx.hash &&
         (tx.net.hasExplorer ? (

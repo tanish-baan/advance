@@ -1,14 +1,14 @@
 "use client";
 
 import "@rainbow-me/rainbowkit/styles.css";
-import { RainbowKitProvider, darkTheme } from "@rainbow-me/rainbowkit";
+import { RainbowKitProvider, lightTheme } from "@rainbow-me/rainbowkit";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 import { WagmiProvider } from "wagmi";
 import { NetworkProvider, useNetwork } from "@/lib/network";
 import { wagmiConfig } from "@/lib/wagmi";
 
-const theme = darkTheme({ accentColor: "#32634c", borderRadius: "medium" });
+const theme = lightTheme({ accentColor: "#06525c", accentColorForeground: "#f7f9f8", borderRadius: "small" });
 
 /** Connect the wallet straight to the network picked in the header, not always the first one. */
 function RainbowKit({ children }: { children: ReactNode }) {

@@ -1,19 +1,62 @@
 "use client";
 
 import { ConnectButton } from "@rainbow-me/rainbowkit";
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAccount } from "wagmi";
 import { networks, repoUrl } from "@/lib/env";
-import { GitHubIcon } from "./Icons";
 import { useNetwork } from "@/lib/network";
 
-const links = [
-  { href: "/", label: "Overview" },
-  { href: "/merchant", label: "Merchant" },
-  { href: "/lender", label: "Lender" },
+/*
+  nav-mega (tasteskill sections-library.md): one fixed, opaque bar on the page's .wrap. Links are plain <a>
+  (full page loads) so the landing page always starts the design kit's scripts fresh. system.js owns the
+  phone sheet: the toggle's icon is raw HTML so React never fights system.js over its children.
+*/
+
+const bars =
+  '<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
+
+const words = [
+  { href: "/merchant", label: "Merchants" },
+  { href: "/lender", label: "Lenders" },
   { href: "/docs", label: "Docs" },
 ];
+
+function Chevron() {
+  return (
+    <svg className="chev" viewBox="0 0 12 12" aria-hidden="true">
+      <path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+/** The wallet as the bar's second action: a plain word, RainbowKit's modals behind it. */
+function Wallet() {
+  return (
+    <ConnectButton.Custom>
+      {({ account, chain, mounted, openConnectModal, openAccountModal, openChainModal }) => {
+        const ready = mounted;
+        if (!ready || !account || !chain)
+          return (
+            <button type="button" className="nav__link nav__wallet" onClick={openConnectModal} aria-hidden={!ready}>
+              Connect wallet
+            </button>
+          );
+        if (chain.unsupported)
+          return (
+            <button type="button" className="nav__link nav__wallet is-warn" onClick={openChainModal}>
+              Switch network
+            </button>
+          );
+        return (
+          <button type="button" className="nav__link nav__wallet" onClick={openAccountModal} title={account.address}>
+            <span className="nav__dot" aria-hidden="true" />
+            {account.displayName}
+          </button>
+        );
+      }}
+    </ConnectButton.Custom>
+  );
+}
 
 export function Header() {
   const pathname = usePathname();
@@ -23,27 +66,83 @@ export function Header() {
 
   return (
     <>
-      <header className="topbar">
-        <div className="shell">
-          <Link href="/" className="brand">
-            <span className="brand-mark" aria-hidden="true" />
-            <span className="brand-name">Advance</span>
-          </Link>
-          <nav className="nav" aria-label="Main">
-            {links.map((l) => {
-              const active = l.href === "/" ? pathname === "/" : pathname.startsWith(l.href);
-              return (
-                <Link key={l.href} href={l.href} aria-current={active ? "page" : undefined}>
-                  {l.label}
-                </Link>
-              );
-            })}
+      <header className="nav">
+        <div className="wrap nav__bar">
+          <a className="skip-link" href="#top">
+            Skip to content
+          </a>
+          <a className="nav__logo" href="/">
+            Advance
+          </a>
+          <nav className="nav__links" aria-label="Main">
+            <div className="nav__item">
+              <a className="nav__link" href="/#how">
+                Product <Chevron />
+              </a>
+              <button className="nav__expand" type="button" aria-label="Show Product links" aria-expanded="false">
+                <svg viewBox="0 0 16 16" aria-hidden="true">
+                  <path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </button>
+              <div className="nav__menu">
+                <div className="wrap grid">
+                  <div className="menu-col span-3">
+                    <p className="t-label">Merchants</p>
+                    <a href="/docs#checkout">
+                      Checkout<span>Gasless tUSD8 payments</span>
+                    </a>
+                    <a href="/docs#underwriting">
+                      Underwriting<span>How each offer is priced</span>
+                    </a>
+                    <a href="/docs#collection">
+                      Collection<span>A share of each sale repays</span>
+                    </a>
+                  </div>
+                  <div className="menu-col span-3">
+                    <p className="t-label">Lenders</p>
+                    <a href="/#ledger">
+                      Advance ledger<span>Every advance and repayment</span>
+                    </a>
+                    <a href="/#cap">
+                      On-chain limits<span>The caps the vault enforces</span>
+                    </a>
+                    <a href="/docs#default">
+                      Default and recovery<span>What happens after the term</span>
+                    </a>
+                  </div>
+                  <a className="menu-card span-3 start-10" href="/merchant#redteam">
+                    <div className="panel">
+                      <div className="stage stage--fade-b">
+                        <div className="at-corner" style={{ ["--ax" as string]: "24px", ["--ay" as string]: "24px" }}>
+                          <div className="ui ui-panel menu-revert">
+                            <span className="menu-revert__k">accept(offer × 10)</span>
+                            <span className="menu-revert__v">ExceedsVolumeCap</span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                    <span className="t-card">Red-team test</span>
+                    <span className="t-small muted">A 10× offer, rejected on-chain</span>
+                  </a>
+                </div>
+              </div>
+            </div>
+            {words.map((w) => (
+              <div className="nav__item" key={w.href}>
+                <a className="nav__link" href={w.href} aria-current={pathname.startsWith(w.href) ? "page" : undefined}>
+                  {w.label}
+                </a>
+              </div>
+            ))}
+            {process.env.NEXT_PUBLIC_REPO_URL && (
+              <div className="nav__item">
+                <a className="nav__link" href={repoUrl} target="_blank" rel="noreferrer">
+                  Source
+                </a>
+              </div>
+            )}
           </nav>
-          <div className="topbar-end">
-            {process.env.NEXT_PUBLIC_REPO_URL && <a className="gh-link" href={repoUrl} target="_blank" rel="noreferrer" title="Source code on GitHub">
-              <GitHubIcon />
-              <span>GitHub</span>
-            </a>}
+          <div className="nav__actions">
             {networks.length > 1 && (
               <div className="net-switch" role="radiogroup" aria-label="Network">
                 {networks.map((n) => (
@@ -56,42 +155,49 @@ export function Header() {
                     title={`${n.chain.name} · chain ${n.chain.id}`}
                     onClick={() => select(n.key)}
                   >
-                    <span className={`net-dot ${n.key}`} aria-hidden="true" />
                     {n.label}
                   </button>
                 ))}
               </div>
             )}
-            <ConnectButton chainStatus="icon" showBalance={false} accountStatus="address" />
+            <Wallet />
+            <a className="btn btn--primary" href="/merchant#offer">
+              Check my offer
+            </a>
           </div>
+          <button
+            className="nav__toggle"
+            type="button"
+            aria-expanded="false"
+            aria-label="Menu"
+            dangerouslySetInnerHTML={{ __html: bars }}
+          />
         </div>
       </header>
-      {switchingTo && (
-        <div className="banner info" role="status">
-          <div className="shell">
-            <span>
-              Confirm the switch to <strong>{switchingTo.chain.name}</strong> in your wallet. If no window opened, click the wallet icon in your
-              browser toolbar.
-            </span>
-          </div>
-        </div>
-      )}
-      {switchError && !switchingTo && (
-        <div className="banner" role="alert">
-          <div className="shell">
-            <span>{switchError}</span>
-          </div>
-        </div>
-      )}
-      {wrongNetwork && (
-        <div className="banner" role="alert">
-          <div className="shell">
-            <span>
-              Your wallet is on another network. This app is set to <strong>{net.chain.name} ({net.chain.id})</strong>.
-            </span>
-            <button type="button" className="btn warn small" onClick={() => select(net.key)}>
-              Switch network
-            </button>
+      {(switchingTo || switchError || wrongNetwork) && (
+        <div className="net-banner" role={switchingTo ? "status" : "alert"}>
+          <div className="wrap">
+            {switchingTo ? (
+              <span>
+                Confirm the switch to <strong>{switchingTo.chain.name}</strong> in your wallet. If no window opened, click the
+                wallet icon in your browser toolbar.
+              </span>
+            ) : switchError ? (
+              <span>{switchError}</span>
+            ) : (
+              <>
+                <span>
+                  Your wallet is on another network. This app is set to{" "}
+                  <strong>
+                    {net.chain.name} ({net.chain.id})
+                  </strong>
+                  .
+                </span>
+                <button type="button" className="btn btn--secondary btn--sm" onClick={() => select(net.key)}>
+                  Switch network
+                </button>
+              </>
+            )}
           </div>
         </div>
       )}
