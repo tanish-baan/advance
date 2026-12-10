@@ -65,7 +65,13 @@ export async function advise(base: Proposal, f: Features, p: Bounds, description
     if (left < 3000) break;
     const started = Date.now();
     try {
-      const out = await ask(model, AbortSignal.timeout(Math.min(left, models.length > 1 ? 11000 : left)));
+      const signal = AbortSignal.timeout(Math.min(left, models.length > 1 ? 11000 : left));
+      // Some free models refuse to run without reasoning: ask those again with the lowest effort.
+      const out = await ask(model, signal, { enabled: false }).catch((e: unknown) => {
+        if (e instanceof Error && /reasoning is mandatory/i.test(e.message))
+          return ask(model, signal, { effort: "low" });
+        throw e;
+      });
       console.info("llm:", out.model, "answered in", Date.now() - started, "ms");
       return {
         approved: out.decision === "approve",
@@ -97,7 +103,7 @@ export async function advise(base: Proposal, f: Features, p: Bounds, description
   }
   return fallback;
 
-  async function ask(model: string, signal: AbortSignal) {
+  async function ask(model: string, signal: AbortSignal, reasoning: { enabled: false } | { effort: "low" }) {
     const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
       method: "POST",
       signal,
@@ -108,7 +114,7 @@ export async function advise(base: Proposal, f: Features, p: Bounds, description
       body: JSON.stringify({
         model,
         provider: { max_price: { prompt: 0, completion: 0 } },
-        reasoning: { enabled: false },
+        reasoning,
         max_tokens: 700,
         messages: [
           {
