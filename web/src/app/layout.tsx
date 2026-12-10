@@ -10,7 +10,7 @@ import "./globals.css";
   type: software (page type software, site-kind software)
   deal: hero centred, palette teal-on-paper, type funnel (Funnel Display / Funnel Sans + DM Mono), radius sharp,
         nav-mega, footer-dark, close-word, rhythm surface-pairs, buttons tonal, mark wordmark,
-        effect painterly-landscape in the hero window, moment letters-assemble (#limits)
+        effect painterly-landscape in the hero window, live fluted glass behind the receipts and the test run
   The design kit (tasteskill) lives in public/assets and loads as plain files.
 */
 
@@ -89,9 +89,6 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <script dangerouslySetInnerHTML={{ __html: enter }} />
         {/* eslint-disable-next-line @next/next/no-sync-scripts */}
         <script src="/assets/backgrounds/backgrounds.js" />
-        <link rel="modulepreload" href="/assets/moments/moments.js" />
-        <link rel="modulepreload" href="/assets/moments/lib.js" />
-        <link rel="modulepreload" href="/assets/moments/letters-assemble/moment.js" />
       </head>
       <body suppressHydrationWarning>
         <Providers>

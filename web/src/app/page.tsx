@@ -2,13 +2,14 @@ import type { CSSProperties } from "react";
 import { repoUrl } from "@/lib/env";
 import { LiveStats } from "@/components/LiveStats";
 import { Logo } from "@/components/Logo";
+import { LiveGlass } from "@/components/LiveGlass";
 import "./home.css";
 
 /*
   type: software (page type software, site-kind software)
   deal: hero centred · palette teal-on-paper · type funnel · radius sharp · nav-mega · footer-dark · close-word ·
         rhythm surface-pairs (#cap) · buttons tonal · mark wordmark · effect painterly-landscape (hero window) ·
-        moment letters-assemble (#limits); the owner asked for content-height sections and more motion
+        no scroll moment (the owner preferred cards); live fluted glass behind the receipts and the test run (LiveGlass.tsx)
   sections size to their content (the owner asked for no full-screen gaps): hero · #flow · #how · #questions · #ledger · #limits · #cap · footer
 */
 
@@ -62,9 +63,9 @@ const collections = [
 
 /* the demo merchant's real sales on Aevum testnet: before the advance, while repaying, after payoff */
 const flowRows = [
-  { step: "1", when: "Before the advance", what: "Seeded sale, 0.25 tUSD8", toMerchant: "0.25", toLender: "0.00", merchant: "100", lender: "0", tx: "0xf7a9ca781e83cdc54f4e6e881c7315ef990d37e909cf11e26c0e6bbf8e17540d" },
-  { step: "2", when: "While repaying", what: "Espresso, 1.00 tUSD8 at a 15% split", toMerchant: "0.85", toLender: "0.15", merchant: "85", lender: "15", tx: "0xc64f30a0c52146a96dfd31c08d7927688fda4bcc7be18ae0dace9a70653ce89b" },
-  { step: "3", when: "After payoff", what: "Espresso, 1.00 tUSD8", toMerchant: "1.00", toLender: "0.00", merchant: "100", lender: "0", tx: "0x2aeb94bb1edb0bdf10b644a93ca5db994670ccae0441cae5abe339a6c0983858" },
+  { step: "1", when: "Before the advance", what: "Seeded sale", gross: "0.25", toMerchant: "0.25", toLender: "0.00", merchant: "100", lender: "0", tx: "0xf7a9ca781e83cdc54f4e6e881c7315ef990d37e909cf11e26c0e6bbf8e17540d" },
+  { step: "2", when: "While repaying", what: "Espresso at a 15% split", gross: "1.00", toMerchant: "0.85", toLender: "0.15", merchant: "85", lender: "15", tx: "0xc64f30a0c52146a96dfd31c08d7927688fda4bcc7be18ae0dace9a70653ce89b" },
+  { step: "3", when: "After payoff", what: "Espresso", gross: "1.00", toMerchant: "1.00", toLender: "0.00", merchant: "100", lender: "0", tx: "0x2aeb94bb1edb0bdf10b644a93ca5db994670ccae0441cae5abe339a6c0983858" },
 ];
 
 const tests = [
@@ -76,11 +77,18 @@ const tests = [
   ["AdvanceInvariants.t.sol", "1 test", "2.10s"],
 ];
 
-const questions = [
-  ["Who can get an advance?", "Registered merchants with 3 or more distinct payers in 6 hours, no open advance and no past default."],
-  ["What does an advance cost?", "One fixed fee, at most 12% of the principal, shown before you accept. Early repayment costs the same."],
-  ["What if merchants sell less?", "Repayment slows with sales. After the term, anyone can mark it in default."],
-  ["Are the advances real money?", "No. Advance runs on the QDay Aevum testnet with tUSD8 test tokens."],
+/* lucide line icons, 18px at a 1.5 stroke */
+const icons = {
+  who: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8",
+  cost: "M19 5 5 19M6.5 9a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5M17.5 20a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5",
+  slow: "M22 17l-8.5-8.5-5 5L2 7M16 17h6v-6",
+  test: "M10 2v7.5a2 2 0 0 1-.2.9L4.7 20.6a1 1 0 0 0 .9 1.4h12.8a1 1 0 0 0 .9-1.4l-5.1-10.2a2 2 0 0 1-.2-.9V2M8.5 2h7M7 16h10",
+};
+const questions: [string, string, keyof typeof icons][] = [
+  ["Who can get an advance?", "Registered merchants with 3 or more distinct payers in 6 hours, no open advance and no past default.", "who"],
+  ["What does an advance cost?", "One fixed fee, at most 12% of the principal, shown before you accept. Early repayment costs the same.", "cost"],
+  ["What if merchants sell less?", "Repayment slows with sales. After the term, anyone can mark it in default, and checkout keeps collecting.", "slow"],
+  ["Are the advances real money?", "No. Advance runs on the QDay Aevum testnet with tUSD8 test tokens from the faucet.", "test"],
 ];
 
 const Tick = () => (
@@ -188,34 +196,42 @@ export default function Home() {
               moment it was repaid.
             </p>
           </div>
-          <ol className="flow" data-reveal-group>
-            {flowRows.map((r) => (
-              <li key={r.tx} className="flow__row" data-reveal style={v({ "--m": r.merchant, "--l": r.lender })}>
-                <div className="flow__when">
-                  <span className="flow__step">{r.step}</span>
-                  <b>{r.when}</b>
-                  <span>{r.what}</span>
-                </div>
-                <div className="flow__bar" aria-hidden="true">
-                  <i className="flow__m" />
-                  <i className="flow__l" />
-                  <span className="flow__coin" />
-                </div>
-                <div className="flow__amounts">
-                  <span>
-                    Merchant <b>{r.toMerchant}</b>
-                  </span>
-                  <span className="flow__vault">
-                    Lender <b>{r.toLender}</b>
-                  </span>
-                </div>
-                <a className="link flow__tx" href={"https://explorer-test.qday.info/tx/" + r.tx} target="_blank" rel="noreferrer">
-                  View transaction
-                </a>
-              </li>
-            ))}
-          </ol>
-          <LiveStats />
+          <div className="glass" data-live-fx="fluted-glass" data-fx-params='{"ribWidth":30,"speed":0.09,"distortion":0.6,"highlight":0.22}' data-fx-seed="11">
+            <div className="receipts" data-reveal-group>
+              {flowRows.map((r) => (
+                <article key={r.tx} className="receipt-card" data-reveal style={v({ "--m": r.merchant, "--l": r.lender })}>
+                  <header className="receipt-card__head">
+                    <span className="receipt-card__step">Sale {r.step}</span>
+                    <span className={"receipt-card__tag" + (r.lender !== "0" ? " is-split" : "")}>{r.when}</span>
+                  </header>
+                  <p className="receipt-card__amt">
+                    {r.gross}
+                    <small>tUSD8</small>
+                  </p>
+                  <p className="receipt-card__what">{r.what}</p>
+                  <div className="flow__bar" aria-hidden="true">
+                    <i className="flow__m" />
+                    <i className="flow__l" />
+                    <span className="flow__coin" />
+                  </div>
+                  <dl className="receipt-card__split">
+                    <div>
+                      <dt>Merchant</dt>
+                      <dd>{r.toMerchant}</dd>
+                    </div>
+                    <div className="is-lender">
+                      <dt>Lender</dt>
+                      <dd>{r.toLender}</dd>
+                    </div>
+                  </dl>
+                  <a className="receipt-card__tx" href={"https://explorer-test.qday.info/tx/" + r.tx} target="_blank" rel="noreferrer">
+                    View on explorer
+                  </a>
+                </article>
+              ))}
+            </div>
+            <LiveStats />
+          </div>
         </div>
       </section>
 
@@ -324,21 +340,24 @@ export default function Home() {
 
       <section className="section" id="questions" aria-labelledby="questions-h">
         <div className="wrap">
-          <div className="grid">
-            <div className="span-12 questions-head" data-reveal>
-              <h2 id="questions-h">Questions</h2>
-              <a className="link" href="/docs#underwriting">
-                Read how offers are priced
-              </a>
-            </div>
-            <div className="faq faq--grid span-12" data-reveal-group>
-              {questions.map(([q, a]) => (
-                <div className="faq__item" key={q} data-reveal>
-                  <h3>{q}</h3>
-                  <p>{a}</p>
-                </div>
-              ))}
-            </div>
+          <div className="questions-head" data-reveal>
+            <h2 id="questions-h">Questions</h2>
+            <a className="link" href="/docs#underwriting">
+              Read how offers are priced
+            </a>
+          </div>
+          <div className="qa-grid" data-reveal-group>
+            {questions.map(([q, a, icon]) => (
+              <article className="qa" key={q} data-reveal>
+                <span className="qa__icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="18" height="18">
+                    <path d={icons[icon]} fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                </span>
+                <h3>{q}</h3>
+                <p>{a}</p>
+              </article>
+            ))}
           </div>
         </div>
       </section>
@@ -441,15 +460,51 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="section statement" id="limits" data-moment="letters-assemble" aria-labelledby="limits-h">
+      <section className="section" id="limits" aria-labelledby="limits-h">
         <div className="wrap">
-          <h2 id="limits-h" className="mo-la__type">
-            Advance caps every offer
-          </h2>
-          <p className="mo-la__sub">
-            A free AI model drafts the terms and the server clamps them. The vault rejects any offer over its policy, even one
-            signed with the real key.
-          </p>
+          <div className="grid limits">
+            <div className="span-5 split-copy" data-reveal>
+              <h2 id="limits-h">Advance caps every offer</h2>
+              <p className="t-lead">
+                The underwriter proposes terms and the server clamps them to policy. The vault still rejects anything over its
+                limits, even an offer signed with the real underwriter key.
+              </p>
+              <ul className="facts">
+                <li>Principal: at most half of 6-hour sales, and 5 tUSD8</li>
+                <li>Fee: at most 12% of the principal</li>
+                <li>Split: 10 to 30% of each sale, for up to 48 hours</li>
+              </ul>
+              <a className="link" href="/merchant#redteam">
+                Run the red-team test
+              </a>
+            </div>
+            <div className="span-6 start-7 guard" data-reveal role="img" aria-label="The red-team run: a 15.00 tUSD8 offer signed with the real underwriter key is rejected by the vault with ExceedsVolumeCap against a 1.50 tUSD8 cap">
+              <div className="guard__step">
+                <span className="guard__n">1</span>
+                <div>
+                  <b>Offer signed</b>
+                  <span>Real underwriter key, signature valid</span>
+                </div>
+                <code>15.00 tUSD8</code>
+              </div>
+              <div className="guard__step">
+                <span className="guard__n">2</span>
+                <div>
+                  <b>Vault reads its policy</b>
+                  <span>50% of 3.00 tUSD8 in trailing sales</span>
+                </div>
+                <code>cap 1.50</code>
+              </div>
+              <div className="guard__step is-result">
+                <span className="guard__n">3</span>
+                <div>
+                  <b>Rejected on-chain</b>
+                  <span>accept() reverts before any tUSD8 moves</span>
+                </div>
+                <code>ExceedsVolumeCap</code>
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -461,23 +516,18 @@ export default function Home() {
         <div className="wrap">
           <div className="grid">
             <div className="span-5 split-copy" data-reveal>
-              <h2 id="cap-h">Limits on every advance</h2>
+              <h2 id="cap-h">28 contract tests cover every limit</h2>
               <p className="t-lead">
-                Every rule below is checked in the contract when you accept. The test suite covers each bound and the
-                accounting.
+                Unit tests hit each policy bound and revert path. Fuzz tests run 1,000 cases each, and the invariant suite runs
+                256 random sequences of 64 calls against the vault's books.
               </p>
-              <ul className="facts">
-                <li>Principal: at most half of 6-hour sales, and 5 tUSD8</li>
-                <li>Fee: at most 12% of the principal</li>
-                <li>Split: 10 to 30% of each sale, for up to 48 hours</li>
-              </ul>
-              <a className="link" href="/merchant#redteam">
-                Run the red-team test
+              <a className="link" href="/docs#collection">
+                Read how repayment works
               </a>
             </div>
-            <div className="frame frame--split frame--lit span-6 start-7" data-reveal data-ui-pause-host>
-              <div className="stage">
-                <div className="at-rise fit" style={v({ "--ax": "40px", "--ay": "40px", "--fit-max": "520px" })} data-ui-cycles="1">
+            <div className="span-7 start-6 glass glass--term" data-reveal data-ui-pause-host data-live-fx="fluted-glass" data-fx-params='{"ribWidth":26,"speed":0.07,"distortion":0.55,"highlight":0.2}' data-fx-seed="23">
+              <div className="term-stage">
+                <div className="term-slot" data-ui-cycles="1">
                   <div className="ui ui-panel ui-term" data-ui="terminal-run" aria-label="make test: 28 contract tests pass" role="img">
                     <div className="ui-term__head">
                       <span className="ui-dots" aria-hidden="true">
@@ -555,6 +605,7 @@ export default function Home() {
         </div>
       </section>
 
+      <LiveGlass />
     </main>
 
       <footer className="footer closing footer--dark ground-inverse g2m" id="contact" aria-labelledby="close-h">
