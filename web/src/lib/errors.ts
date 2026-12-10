@@ -61,9 +61,13 @@ export function explain(error: unknown): string {
     const all = fullMessage(error);
     if (/insufficient funds|gas required exceeds|exceeds balance|insufficient balance/i.test(all))
       return "Not enough tQDAY for gas. Get some from the faucet, or use Gasless mode.";
-    if (/unknown rpc error/i.test(error.shortMessage)) {
-      const detail = all.split(" | ").find((m) => !/unknown rpc error|version: viem|request arguments/i.test(m));
-      return detail ? `Your wallet's network returned an error: ${detail.split("\n")[0].slice(0, 160)}` : error.shortMessage;
+    if (/unknown rpc error|internal json-rpc error/i.test(error.shortMessage)) {
+      // the wallet's own words, if it gave any
+      const inner = error.walk((e) => e instanceof BaseError && !!e.details && !/unknown rpc error|internal json-rpc/i.test(e.details));
+      const detail = inner instanceof BaseError ? inner.details : "";
+      return detail
+        ? `Your wallet returned an error: ${detail.slice(0, 160)}`
+        : "Your wallet couldn't send this on Aevum. Check its network is QDay Aevum Testnet (chain 44005, RPC https://rpc-test.qday.info) and try again, or use MetaMask.";
     }
     return error.shortMessage;
   }

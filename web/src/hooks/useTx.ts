@@ -3,7 +3,18 @@ import { useState } from "react";
 import { useAccount, usePublicClient, useSendTransaction } from "wagmi";
 import { useQueryClient } from "@tanstack/react-query";
 import { advanceVaultAbi, revenueRouterAbi } from "@aevum-kit/aevum";
-import { BaseError, decodeFunctionData, erc20Abi, getContractError, type Address, type Hex } from "viem";
+import {
+  BaseError,
+  decodeFunctionData,
+  erc20Abi,
+  getContractError,
+  InternalRpcError,
+  InvalidParamsRpcError,
+  UnknownRpcError,
+  UserRejectedRequestError,
+  type Address,
+  type Hex,
+} from "viem";
 import { useNetwork } from "@/lib/network";
 import { explain } from "@/lib/errors";
 export function useTx() {
@@ -56,7 +67,19 @@ export function useTx() {
     // a fresh wallet has no gas: say so plainly instead of letting the wallet fail with an opaque RPC error
     if ((await client.getBalance({ address: account.address })) === 0n)
       throw new Error(`This wallet has no ${net.chain.nativeCurrency.symbol} to pay gas. Claim some from the QDay faucet, then try again.`);
-    const h = await sender.sendTransactionAsync({ chainId: net.chain.id, to, data, type: "legacy" });
+    let h: Hex;
+    try {
+      h = await sender.sendTransactionAsync({ chainId: net.chain.id, to, data, type: "legacy" });
+    } catch (e) {
+      // some wallets refuse legacy fee fields on a custom network and fail with a codeless RPC error before
+      // showing anything; then let the wallet choose its own fee type (Aevum supports both)
+      const refused =
+        e instanceof BaseError &&
+        !e.walk((x) => x instanceof UserRejectedRequestError) &&
+        !!e.walk((x) => x instanceof UnknownRpcError || x instanceof InternalRpcError || x instanceof InvalidParamsRpcError);
+      if (!refused) throw e;
+      h = await sender.sendTransactionAsync({ chainId: net.chain.id, to, data });
+    }
     return wait(h);
   }
   return { net, account: account.address, pending, message, setMessage, hash, client, run, send, wait };
