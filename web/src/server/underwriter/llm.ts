@@ -1,7 +1,10 @@
 import "server-only";
 import { z } from "zod";
 import { clamp, type Proposal, type Features, type Bounds } from "@advance/core";
-const int = z.coerce.number().finite().transform((v) => Math.round(v));
+const int = z.coerce
+  .number()
+  .finite()
+  .transform((v) => Math.round(v));
 /** Free models drift from the schema: coerce numbers, drop extra keys, trim long rationales. */
 const schema = z.object({
   decision: z.preprocess((v) => String(v).toLowerCase(), z.enum(["approve", "decline"])),
@@ -14,11 +17,15 @@ const schema = z.object({
   splitBps: int.pipe(z.number().nonnegative()),
   termDays: z.coerce.number().positive().max(36500),
   rationale: z.string().transform((v) => v.trim().split(/\s+/).slice(0, 80).join(" ")),
-  riskFlags: z.array(z.string()).default([]).transform((a) => a.slice(0, 8).map((v) => v.slice(0, 160))),
+  riskFlags: z
+    .array(z.string())
+    .default([])
+    .transform((a) => a.slice(0, 8).map((v) => v.slice(0, 160))),
 });
 /** The first JSON object in a reply, with or without a code fence around it. */
 function firstObject(text: string): unknown {
-  const start = text.indexOf("{"), end = text.lastIndexOf("}");
+  const start = text.indexOf("{"),
+    end = text.lastIndexOf("}");
   if (start < 0 || end <= start) throw new Error("no JSON object in the reply");
   return JSON.parse(text.slice(start, end + 1));
 }
@@ -51,17 +58,58 @@ export async function advise(base: Proposal, f: Features, p: Bounds, description
     .safeParse(process.env.LLM_DAILY_CALL_LIMIT ?? 40);
   if (!limit.success || calls >= limit.data) return fallback;
   calls++;
-  try {
+  // Free models vary from 2 s to over 30 s, so try each pinned model briefly instead of waiting on one.
+  const deadline = Date.now() + 26000;
+  for (const model of models) {
+    const left = deadline - Date.now();
+    if (left < 3000) break;
+    const started = Date.now();
+    try {
+      const out = await ask(model, AbortSignal.timeout(Math.min(left, models.length > 1 ? 11000 : left)));
+      console.info("llm:", out.model, "answered in", Date.now() - started, "ms");
+      return {
+        approved: out.decision === "approve",
+        proposal: clamp(
+          base,
+          {
+            ...out,
+            principal: BigInt(out.principal),
+            termSeconds: Math.round(out.termDays * 86400),
+          },
+          f.quoteMax,
+          p,
+        ),
+        mode: "ai",
+        model: out.model,
+        rationale: out.rationale,
+        riskFlags: out.riskFlags,
+      };
+    } catch (e) {
+      console.warn(
+        "llm:",
+        model,
+        "failed after",
+        Date.now() - started,
+        "ms:",
+        e instanceof Error ? e.message.slice(0, 300) : "unknown",
+      );
+    }
+  }
+  return fallback;
+
+  async function ask(model: string, signal: AbortSignal) {
     const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
       method: "POST",
-      signal: AbortSignal.timeout(25000),
+      signal,
       headers: {
         Authorization: "Bearer " + process.env.OPENROUTER_API_KEY,
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        models,
+        model,
         provider: { max_price: { prompt: 0, completion: 0 } },
+        reasoning: { enabled: false },
+        max_tokens: 700,
         messages: [
           {
             role: "system",
@@ -71,7 +119,12 @@ export async function advise(base: Proposal, f: Features, p: Bounds, description
           {
             role: "user",
             content: JSON.stringify(
-              { metrics: f, base, bounds: p, businessDescription: description },
+              {
+                metrics: f,
+                base,
+                bounds: p,
+                businessDescription: description,
+              },
               (_, v: unknown) => (typeof v === "bigint" ? String(v) : v),
             ),
           },
@@ -99,32 +152,16 @@ export async function advise(base: Proposal, f: Features, p: Bounds, description
         },
       }),
     });
-    if (!response.ok) {
-      console.warn("llm: openrouter returned", response.status, (await response.text()).slice(0, 300));
-      return fallback;
-    }
+    if (!response.ok) throw new Error("HTTP " + response.status + " " + (await response.text()).slice(0, 200));
     const raw = z
       .object({
         model: z.string(),
         choices: z.array(z.object({ message: z.object({ content: z.string() }) })).min(1),
       })
       .parse(await response.json());
-    const out = schema.parse(firstObject(raw.choices[0].message.content));
     return {
-      approved: out.decision === "approve",
-      proposal: clamp(
-        base,
-        { ...out, principal: BigInt(out.principal), termSeconds: Math.round(out.termDays * 86400) },
-        f.quoteMax,
-        p,
-      ),
-      mode: "ai",
+      ...schema.parse(firstObject(raw.choices[0].message.content)),
       model: raw.model,
-      rationale: out.rationale,
-      riskFlags: out.riskFlags,
     };
-  } catch (e) {
-    console.warn("llm: falling back to the deterministic offer:", e instanceof Error ? e.message.slice(0, 300) : "unknown");
-    return fallback;
   }
 }
