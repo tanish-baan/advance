@@ -28,15 +28,20 @@ const merchant = address("MERCHANT_ADDRESS"),
 const payers = (process.env.PAYER_PRIVATE_KEYS ?? "").split(",").map(account);
 if (new Set(payers.map((p) => p.address)).size !== 4 || payers.length !== 4)
   throw Error("Supply four distinct demo payers.");
-const client = createPublicClient({ chain, transport: http() }),
-  wallet = createWalletClient({ chain, transport: http(), account: relayer });
+// the public RPC is slow at times: wait longer and retry (a resent signed transaction is the same transaction)
+const rpc = () => http(undefined, { timeout: 60_000, retryCount: 6 });
+const client = createPublicClient({ chain, transport: rpc() }),
+  wallet = createWalletClient({ chain, transport: rpc(), account: relayer });
 if ((await client.getChainId()) !== 44005) throw Error("Expected Aevum testnet.");
 const contract = { address: router, abi: revenueRouterAbi } as const;
 const token = await client.readContract({ ...contract, functionName: "token" });
 const signer = await client.readContract({ ...contract, functionName: "quoteSignerOf", args: [merchant] });
 if (signer.toLowerCase() !== quoteSigner.address.toLowerCase())
   throw Error("Register the hosted quote signer first.");
-for (let i = 0; i < 12; i++) {
+// SEED_FROM resumes an interrupted run at that sale (0-based), keeping the payer rotation
+const from = Number(process.env.SEED_FROM ?? 0);
+if (!Number.isInteger(from) || from < 0 || from > 11) throw Error("SEED_FROM must be 0 to 11.");
+for (let i = from; i < 12; i++) {
   const payer = payers[i % 4],
     window = authorizationWindow();
   const quote: Quote = {
