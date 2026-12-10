@@ -13,7 +13,11 @@
 
 Use Aevum chain 44005 and its test faucets. The owner needs tQDAY for gas and tUSD8 for vault funding. The relayer and merchant need gas. Four demo payers need at least 0.75 tUSD8 each for the seed script. Keep the owner in a local keystore.
 
-After deploying and configuring the web environment, connect the owner on the lender page and fund the vault. Connect the merchant on the merchant page and register its payout and the hosted quote signer. To seed the credit file, provide `MERCHANT_ADDRESS`, `ROUTER_ADDRESS`, `QUOTE_SIGNER_PRIVATE_KEY`, `RELAYER_PRIVATE_KEY` and four comma-separated `PAYER_PRIVATE_KEYS` to the local seed process:
+If the owner keystore is outside the default Foundry directory, pass its path as `OWNER_KEYSTORE` to `make deploy-advance-aevum`. An optional `OWNER_PASSWORD_FILE` keeps the password out of command arguments.
+
+After deploying and configuring the web environment, connect the owner on the lender page and fund the vault. Connect the merchant on the merchant page and register its payout and the hosted quote signer. Alternatively, fund from the command line using `VAULT_ADDRESS`, `OWNER_KEYSTORE` and `FUND_AMOUNT` with `pnpm --filter examples exec tsx src/fund-vault.ts`. The script verifies the owner, balance and allowance before funding.
+
+To seed the credit file, provide `MERCHANT_ADDRESS`, `ROUTER_ADDRESS`, `QUOTE_SIGNER_PRIVATE_KEY`, `RELAYER_PRIVATE_KEY` and four comma-separated `PAYER_PRIVATE_KEYS` to the local seed process:
 
 ```sh
 pnpm --filter examples exec tsx --env-file=.env src/seed-sales.ts

@@ -83,9 +83,9 @@ deal: ## `make fork` only: give TO AMOUNT tUSD8 and 10 tQDAY for gas
 dev: ## Start the web app on http://localhost:3000
 	pnpm dev
 
-deploy-advance-aevum: ## Deploy Advance on Aevum with ACCOUNT and UNDERWRITER_ADDRESS
-	@test -n "$(ACCOUNT)" && test -n "$(UNDERWRITER_ADDRESS)"
-	cd contracts && forge script script/DeployAdvance.s.sol --rpc-url $(AEVUM_RPC) --broadcast --legacy --account "$(ACCOUNT)"
+deploy-advance-aevum: ## Deploy Advance on Aevum with ACCOUNT or OWNER_KEYSTORE and UNDERWRITER_ADDRESS
+	@test -n "$(ACCOUNT)$(OWNER_KEYSTORE)" && test -n "$(UNDERWRITER_ADDRESS)"
+	cd contracts && forge script script/DeployAdvance.s.sol --rpc-url $(AEVUM_RPC) --broadcast --legacy $(if $(OWNER_KEYSTORE),--keystore "$(abspath $(OWNER_KEYSTORE))",--account "$(ACCOUNT)") $(if $(OWNER_PASSWORD_FILE),--password-file "$(abspath $(OWNER_PASSWORD_FILE))")
 	node tools/deployment.mjs
 
 deploy-advance-local: ## Deploy Advance on local Anvil with UNDERWRITER_ADDRESS
