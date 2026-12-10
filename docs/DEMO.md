@@ -1,5 +1,7 @@
 # Demonstrate Advance
 
+The [recorded walkthrough](advance-fork-demo.mp4) follows a buyer and merchant through checkout, acceptance, automatic collection, early payoff and the next sale. It includes narration and English captions.
+
 ## Local fork
 
 1. Start the fork and run the end-to-end command in the README with `--serve`. Open the loopback address printed by the runner.

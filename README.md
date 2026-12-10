@@ -4,6 +4,8 @@ Advance gives stablecoin merchants working capital against their checkout revenu
 
 **Deployment status.** The application runs on a local fork of Aevum. Public contract addresses, a hosted URL and testnet receipts are pending deployment. The fork uses the actual testnet token contract at `0x456569838f1d43009A91ebA4263147Afd7233483`.
 
+[Watch the narrated fork walkthrough (3 min 16 sec)](docs/advance-fork-demo.mp4) · [View the split receipt](docs/screenshots/receipt.png)
+
 ## Run the demo
 
 Use Node 22.13 or later, Corepack, pnpm 10.8.1 and Foundry with Solidity 0.8.24. From the repository root:
