@@ -16,6 +16,8 @@ import { aevumFork, revenueRouterAbi, isAnvilAccount, localAnvil } from "@aevum-
 import { defaultNetwork, networkByChainId, type Network } from "@/lib/env";
 
 import { quoteData } from "@advance/core";
+import { catalog } from "@/server/catalog";
+import { signer } from "@/server/keys";
 
 /**
  * The relayer behind "Gasless" checkout. The buyer only signs; this route submits
@@ -24,7 +26,8 @@ import { quoteData } from "@advance/core";
  * Anyone on the internet can call this route, and every transaction it sends costs YOUR gas.
  * The rails, in the order they run:
  *  1. Only the configured router, only payWithAuthorization. It never forwards arbitrary calls.
- *  2. Require a valid price quote signed by the registered merchant signer.
+ *  2. Require a valid price quote signed by the registered merchant signer, which must be this
+ *     app's hosted quote signer, at a catalog price (so outside quotes never spend relayer gas).
  *  3. Not already paid, and not already being submitted.
  *  4. Simulated first, so a bad or expired signature costs nothing.
  *  5. Rate limits per IP and per payer, and a daily cap on transactions.
@@ -165,6 +168,13 @@ export async function POST(req: Request) {
       recoverTypedDataAddress({...quoteData(net.chain.id,checkoutAddress,quote),signature:quoteSignature})
     ]);
     if(expected.toLowerCase()!==recovered.toLowerCase()) {inFlight.delete(flightKey);return fail("Invalid merchant quote.");}
+    // Only this app's own checkout spends relayer gas: the quote must come from the hosted quote signer, at a catalog price.
+    let hosted = false;
+    try { hosted = recovered.toLowerCase() === signer("QUOTE_SIGNER", net.chain.id).address.toLowerCase(); } catch {}
+    if (!hosted || !Object.values(catalog).some((item) => item.price === quote.amount)) {
+      inFlight.delete(flightKey);
+      return fail("Gasless checkout covers hosted catalog orders only. Use Standard mode.", 403);
+    }
     if (await client.readContract({ address: checkoutAddress, abi: revenueRouterAbi, functionName: "isPaid", args: [merchant,orderId] })) {
       inFlight.delete(flightKey);
       return fail("This order is already paid. Start a new order.", 409);
