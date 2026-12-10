@@ -321,3 +321,26 @@ html.js-reveal .slip:not(.is-in) .slip__stamp { opacity: 0; scale: 1.25; }
 @media (max-width: 1023px) { .slips { grid-template-columns: minmax(0, 1fr); max-width: 420px; margin-inline: auto; } }
 @media (prefers-reduced-motion: reduce) { .slip__paper, .ring__m, .ring__l, .slip__stamp { transition: none !important; } }
 .glass .live { margin-top: 32px; }
+
+/* ---------------------------------------------------------------- the money flow inside each receipt (FlowStrip.tsx) */
+.flow-strip { display: block; width: 100%; height: auto; margin: 16px 0 4px; overflow: visible; }
+.fs-path { fill: none; stroke: rgb(11 37 41 / .22); stroke-width: 2; stroke-linecap: round; stroke-dasharray: 2 6; animation: fs-march .9s linear infinite; }
+.fs-path.is-lender { stroke: rgb(63 181 154 / .55); }
+.fs-path.is-idle { stroke: rgb(11 37 41 / .1); animation: none; }
+@keyframes fs-march { to { stroke-dashoffset: -8; } }
+.fs-node { fill: #e3ecea; }
+.fs-node.is-merchant { fill: #06525c; }
+.fs-node.is-lender { fill: #3fb59a; }
+.fs-node.is-idle { fill: #f1f5f4; stroke: rgb(11 37 41 / .2); stroke-width: 1.5; stroke-dasharray: 3 3; }
+.fs-glyph { fill: none; stroke: #0b2529; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.fs-label { font: 500 10px/1 var(--font-text); fill: #4b6468; }
+.fs-checkout { fill: #0b2529; }
+.fs-checkout-glow { fill: #7fd6bf; }
+.fs-checkout-text { font: 500 10.5px/1 var(--font-text); fill: #f7f9f8; }
+.fs-pop { font: 500 11px/1 var(--font-mono); fill: #06525c; }
+.fs-pop.is-lender { fill: #0b6f5c; }
+.fs-pop.is-idle { fill: #93a8a6; }
+.fs-coin { fill: #f2c14e; stroke: #b98a1b; stroke-width: 1.5; }
+.fs-coin.is-merchant { fill: #06525c; stroke: #d3e8e2; }
+.fs-coin.is-lender { fill: #3fb59a; stroke: #d3f1e8; }
+@media (prefers-reduced-motion: reduce) { .fs-coin, .fs-checkout-glow { display: none; } .fs-path { animation: none; } }

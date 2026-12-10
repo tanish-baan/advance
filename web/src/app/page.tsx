@@ -3,6 +3,7 @@ import { repoUrl } from "@/lib/env";
 import { LiveStats } from "@/components/LiveStats";
 import { Logo } from "@/components/Logo";
 import { LiveGlass } from "@/components/LiveGlass";
+import { FlowStrip } from "@/components/FlowStrip";
 import "./home.css";
 
 /*
@@ -199,7 +200,7 @@ export default function Home() {
           <div className="glass" data-live-fx="fluted-glass" data-fx-params='{"ribWidth":30,"speed":0.09,"distortion":0.6,"highlight":0.22}' data-fx-seed="11">
             <ol className="slips" data-reveal-group>
               {flowRows.map((r) => (
-                <li key={r.tx} className="slip" data-reveal>
+                <li key={r.tx} className="slip" data-reveal data-reveal-repeat>
                   <span className="slip__slot" aria-hidden="true" />
                   <div className="slip__paper">
                     <p className="slip__brand">
@@ -208,6 +209,13 @@ export default function Home() {
                       <span className="slip__no">#{r.step}</span>
                     </p>
                     <p className="slip__meta">{r.when}</p>
+                    <FlowStrip
+                      id={r.step}
+                      toMerchant={r.toMerchant}
+                      toLender={r.toLender}
+                      split={r.lender !== "0"}
+                      delay={(Number(r.step) - 1) * 1.4}
+                    />
                     <div className="slip__line">
                       <span>{r.what}</span>
                       <b>{r.gross}</b>

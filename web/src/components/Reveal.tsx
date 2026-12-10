@@ -13,12 +13,18 @@ export function Reveal() {
     const io = new IntersectionObserver(
       (entries) => {
         for (const e of entries) {
-          if (!e.isIntersecting) continue;
+          const repeat = e.target.hasAttribute("data-reveal-repeat");
+          if (!e.isIntersecting) {
+            // a repeating block resets once it is fully off screen, so it plays again on the way back
+            if (repeat) e.target.classList.remove("is-in");
+            continue;
+          }
+          if (e.intersectionRatio < 0.12) continue;
           e.target.classList.add("is-in");
-          io.unobserve(e.target);
+          if (!repeat) io.unobserve(e.target);
         }
       },
-      { rootMargin: "0px 0px -8% 0px", threshold: 0.12 },
+      { rootMargin: "0px 0px -8% 0px", threshold: [0, 0.12] },
     );
     const seen = new WeakSet<Element>();
     const scan = (scope: ParentNode) => {
