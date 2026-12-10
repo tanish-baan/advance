@@ -1,0 +1,18 @@
+# never upload secrets or local state
+.env
+.env.*
+**/.env
+**/.env.*
+!**/.env.example
+.vercel
+.taste-skill
+**/.taste-skill
+# not needed to build the web app
+contracts/lib
+contracts/out
+contracts/cache
+contracts/broadcast
+docs/*.mp4
+**/node_modules
+**/.next
+**/.next-fork
