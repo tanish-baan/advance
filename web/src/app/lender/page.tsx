@@ -7,7 +7,6 @@ import { encodeFunctionData, erc20Abi, parseUnits, zeroAddress } from "viem";
 import { LienTable } from "@/components/LienTable";
 import { VaultStats } from "@/components/VaultStats";
 import { useTx } from "@/hooks/useTx";
-import { TxStatus } from "@/components/TxStatus";
 export default function Lender() {
   const tx = useTx(),
     v = { chainId: tx.net.chain.id, address: tx.net.vault ?? zeroAddress, abi: advanceVaultAbi } as const,
@@ -111,7 +110,6 @@ export default function Lender() {
           )}
           <LienTable />
         </div>
-        <TxStatus tx={tx} />
       </div>
     </main>
   );

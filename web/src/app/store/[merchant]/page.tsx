@@ -6,7 +6,6 @@ import { encodeAbiParameters, encodeFunctionData, erc20Abi, isAddress, keccak256
 import { authorizationWindow, checkoutTypedData, revenueRouterAbi } from "@aevum-kit/aevum";
 import { z } from "zod";
 import { useTx } from "@/hooks/useTx";
-import { TxStatus } from "@/components/TxStatus";
 import { hex, post, quoteWire } from "@/lib/wire";
 const items = [
   ["espresso", "Espresso", "1.00"],
@@ -55,6 +54,7 @@ export default function Store({ params }: { params: Promise<{ merchant: string }
         ),
       );
       const window = authorizationWindow();
+      tx.progress("Sign the payment in your wallet", "Gasless: the relayer pays the network fee.");
       const signed = await sign.signTypedDataAsync({
         ...checkoutTypedData(chainId, data[0], {
           from: tx.account,
@@ -64,6 +64,7 @@ export default function Store({ params }: { params: Promise<{ merchant: string }
           ...window,
         }),
       });
+      tx.progress("Sending your payment", "The relayer submits it on Aevum.");
       const { hash } = z
         .object({ hash: hex })
         .parse(
@@ -135,7 +136,6 @@ export default function Store({ params }: { params: Promise<{ merchant: string }
         ) : !tx.account ? (
           <p className="tx-status">Connect a wallet to pay.</p>
         ) : null}
-        <TxStatus tx={tx} />
       </div>
     </main>
   );

@@ -5,6 +5,7 @@ import { RainbowKitProvider, lightTheme } from "@rainbow-me/rainbowkit";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 import { WagmiProvider } from "wagmi";
+import { Toaster } from "sonner";
 import { NetworkProvider, useNetwork } from "@/lib/network";
 import { wagmiConfig } from "@/lib/wagmi";
 
@@ -27,6 +28,7 @@ export function Providers({ children }: { children: ReactNode }) {
       <QueryClientProvider client={queryClient}>
         <NetworkProvider>
           <RainbowKit>{children}</RainbowKit>
+          <Toaster position="bottom-right" gap={10} visibleToasts={3} toastOptions={{ className: "adv-toast" }} />
         </NetworkProvider>
       </QueryClientProvider>
     </WagmiProvider>

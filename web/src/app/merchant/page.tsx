@@ -8,7 +8,6 @@ import { advanceVaultAbi, revenueRouterAbi } from "@aevum-kit/aevum";
 import { money } from "@advance/core";
 import { z } from "zod";
 import { useTx } from "@/hooks/useTx";
-import { TxStatus } from "@/components/TxStatus";
 import { MerchantDirectory } from "@/components/MerchantDirectory";
 import { offerWire, post } from "@/lib/wire";
 export default function Merchant() {
@@ -206,7 +205,7 @@ export default function Merchant() {
                         onChange={(e) => setDescription(e.target.value)}
                       />
                     </label>
-                    <button className="btn btn--primary" disabled={tx.pending} onClick={() => tx.run(check)}>
+                    <button className="btn btn--primary" disabled={tx.pending} onClick={() => tx.run(check, { loading: "Reading your credit file and pricing an offer" })}>
                       Check my offer
                     </button>
                     {decision && (
@@ -283,12 +282,15 @@ export default function Merchant() {
                     className="btn btn--secondary"
                     disabled={tx.pending}
                     onClick={() =>
-                      tx.run(async () => {
-                        const res = z
-                          .object({ revert: z.string() })
-                          .parse(await post("/api/redteam", { merchant: m, chainId }));
-                        tx.setMessage("Vault rejected the oversized offer · " + res.revert);
-                      })
+                      tx.run(
+                        async () => {
+                          const res = z
+                            .object({ revert: z.string() })
+                            .parse(await post("/api/redteam", { merchant: m, chainId }));
+                          tx.setMessage("Vault rejected the oversized offer · " + res.revert);
+                        },
+                        { loading: "Signing a 10× offer and simulating it against the vault" },
+                      )
                     }
                   >
                     Simulate a compromised underwriter
@@ -298,7 +300,6 @@ export default function Merchant() {
             </>
           )}
         </div>
-        <TxStatus tx={tx} />
         <MerchantDirectory you={account} />
       </div>
     </main>
