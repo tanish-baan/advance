@@ -234,7 +234,8 @@ html.js-reveal .receipt-card:not(.is-in) .flow__bar i { width: 0; }
 .glass { position: relative; isolation: isolate; overflow: hidden; border-radius: var(--r-lg); padding: clamp(16px, 3vw, 40px);
   --fx-bg: #e8f0ee; --fx-surface: #d3e4e0; --fx-accent: #3f8f84; --fx-ink: #0b2529; --fx-muted: #5d7b7b;
   background: linear-gradient(100deg, #e3ece9, #c9ddd8 45%, #e6eeec); }
-.glass > :not(canvas) { position: relative; z-index: 1; }
+.glass > :not(canvas, .loop-pause) { position: relative; z-index: 1; }
+.glass > .loop-pause { z-index: 2; }
 
 /* the receipts: dark cards on the glass, one per real sale */
 .receipts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
@@ -295,8 +296,9 @@ html.js-reveal .guard:not(.is-in) .guard__step { opacity: 0; transform: translat
 @media (max-width: 639px) { .guard__step { grid-template-columns: 32px minmax(0, 1fr); } .guard__step code { grid-column: 2; justify-self: start; } .guard::before { display: none; } }
 
 /* the test run: a dark terminal on the glass */
-.glass--term { display: grid; place-items: center; min-height: 420px; padding: clamp(24px, 4vw, 56px); }
-.glass--term .term-stage { width: min(100%, 560px); }
+.glass--term { display: flex; align-items: center; justify-content: center; min-height: 440px; padding: clamp(20px, 4vw, 48px); }
+.glass--term .term-stage { width: 100%; max-width: 640px; }
+.glass--term .term-slot, .glass--term .ui-term { width: 100%; max-width: none; }
 .glass--term .ui-term { --fx-bg: #0d1c1f; --fx-surface: #132a2e; --fx-ink: #e3eeec; --fx-muted: #8aa5a3; --fx-accent: #7fd6bf;
   box-shadow: 0 30px 60px -30px rgb(4 22 26 / .8), 0 0 0 1px rgb(255 255 255 / .06); }
 #cap > .wrap > .grid { align-items: center; }

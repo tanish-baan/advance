@@ -527,7 +527,7 @@ export default function Home() {
             </div>
             <div className="span-7 start-6 glass glass--term" data-reveal data-ui-pause-host data-live-fx="fluted-glass" data-fx-params='{"ribWidth":26,"speed":0.07,"distortion":0.55,"highlight":0.2}' data-fx-seed="23">
               <div className="term-stage">
-                <div className="term-slot" data-ui-cycles="1">
+                <div className="term-slot" data-ui-loop>
                   <div className="ui ui-panel ui-term" data-ui="terminal-run" aria-label="make test: 28 contract tests pass" role="img">
                     <div className="ui-term__head">
                       <span className="ui-dots" aria-hidden="true">
