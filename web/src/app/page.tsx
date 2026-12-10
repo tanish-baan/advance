@@ -63,9 +63,9 @@ const collections = [
 
 /* the demo merchant's real sales on Aevum testnet: before the advance, while repaying, after payoff */
 const flowRows = [
-  { step: "1", when: "Before the advance", what: "Seeded sale", gross: "0.25", toMerchant: "0.25", toLender: "0.00", merchant: "100", lender: "0", tx: "0xf7a9ca781e83cdc54f4e6e881c7315ef990d37e909cf11e26c0e6bbf8e17540d" },
-  { step: "2", when: "While repaying", what: "Espresso at a 15% split", gross: "1.00", toMerchant: "0.85", toLender: "0.15", merchant: "85", lender: "15", tx: "0xc64f30a0c52146a96dfd31c08d7927688fda4bcc7be18ae0dace9a70653ce89b" },
-  { step: "3", when: "After payoff", what: "Espresso", gross: "1.00", toMerchant: "1.00", toLender: "0.00", merchant: "100", lender: "0", tx: "0x2aeb94bb1edb0bdf10b644a93ca5db994670ccae0441cae5abe339a6c0983858" },
+  { step: "1", when: "Before the advance", what: "Seeded sale", gross: "0.25", stamp: "No advance", toMerchant: "0.25", toLender: "0.00", merchant: "100", lender: "0", tx: "0xf7a9ca781e83cdc54f4e6e881c7315ef990d37e909cf11e26c0e6bbf8e17540d" },
+  { step: "2", when: "While repaying", what: "Espresso", gross: "1.00", stamp: "Repaying", toMerchant: "0.85", toLender: "0.15", merchant: "85", lender: "15", tx: "0xc64f30a0c52146a96dfd31c08d7927688fda4bcc7be18ae0dace9a70653ce89b" },
+  { step: "3", when: "After payoff", what: "Espresso", gross: "1.00", stamp: "Paid off", toMerchant: "1.00", toLender: "0.00", merchant: "100", lender: "0", tx: "0x2aeb94bb1edb0bdf10b644a93ca5db994670ccae0441cae5abe339a6c0983858" },
 ];
 
 const tests = [
@@ -197,39 +197,49 @@ export default function Home() {
             </p>
           </div>
           <div className="glass" data-live-fx="fluted-glass" data-fx-params='{"ribWidth":30,"speed":0.09,"distortion":0.6,"highlight":0.22}' data-fx-seed="11">
-            <div className="receipts" data-reveal-group>
+            <ol className="slips" data-reveal-group>
               {flowRows.map((r) => (
-                <article key={r.tx} className="receipt-card" data-reveal style={v({ "--m": r.merchant, "--l": r.lender })}>
-                  <header className="receipt-card__head">
-                    <span className="receipt-card__step">Sale {r.step}</span>
-                    <span className={"receipt-card__tag" + (r.lender !== "0" ? " is-split" : "")}>{r.when}</span>
-                  </header>
-                  <p className="receipt-card__amt">
-                    {r.gross}
-                    <small>tUSD8</small>
-                  </p>
-                  <p className="receipt-card__what">{r.what}</p>
-                  <div className="flow__bar" aria-hidden="true">
-                    <i className="flow__m" />
-                    <i className="flow__l" />
-                    <span className="flow__coin" />
+                <li key={r.tx} className="slip" data-reveal>
+                  <span className="slip__slot" aria-hidden="true" />
+                  <div className="slip__paper">
+                    <p className="slip__brand">
+                      <Logo size={18} />
+                      <span>Advance receipt</span>
+                      <span className="slip__no">#{r.step}</span>
+                    </p>
+                    <p className="slip__meta">{r.when}</p>
+                    <div className="slip__line">
+                      <span>{r.what}</span>
+                      <b>{r.gross}</b>
+                    </div>
+                    <div className="slip__split">
+                      <svg className="ring" viewBox="0 0 64 64" aria-hidden="true">
+                        <circle className="ring__track" cx="32" cy="32" r="26" pathLength="100" transform="rotate(-90 32 32)" />
+                        <circle className="ring__m" cx="32" cy="32" r="26" pathLength="100" transform="rotate(-90 32 32)" style={{ ["--to" as string]: r.merchant }} />
+                        <circle className="ring__l" cx="32" cy="32" r="26" pathLength="100" transform="rotate(-90 32 32)" style={{ ["--to" as string]: r.lender, ["--at" as string]: r.merchant }} />
+                        <text x="32" y="36" textAnchor="middle">
+                          {r.lender}%
+                        </text>
+                      </svg>
+                      <dl>
+                        <div>
+                          <dt>To merchant</dt>
+                          <dd>{r.toMerchant}</dd>
+                        </div>
+                        <div className="is-lender">
+                          <dt>To lender</dt>
+                          <dd>{r.toLender}</dd>
+                        </div>
+                      </dl>
+                    </div>
+                    <p className={"slip__stamp" + (r.lender !== "0" ? " is-split" : "")}>{r.stamp}</p>
+                    <a className="slip__tx" href={"https://explorer-test.qday.info/tx/" + r.tx} target="_blank" rel="noreferrer">
+                      tx {r.tx.slice(0, 8)}…{r.tx.slice(-6)}
+                    </a>
                   </div>
-                  <dl className="receipt-card__split">
-                    <div>
-                      <dt>Merchant</dt>
-                      <dd>{r.toMerchant}</dd>
-                    </div>
-                    <div className="is-lender">
-                      <dt>Lender</dt>
-                      <dd>{r.toLender}</dd>
-                    </div>
-                  </dl>
-                  <a className="receipt-card__tx" href={"https://explorer-test.qday.info/tx/" + r.tx} target="_blank" rel="noreferrer">
-                    View on explorer
-                  </a>
-                </article>
+                </li>
               ))}
-            </div>
+            </ol>
             <LiveStats />
           </div>
         </div>
