@@ -159,3 +159,27 @@ export async function liens(c: Context, end: bigint) {
   lienCache.set(key, { block: end, hash: (await c.client.getBlock({ blockNumber: end })).hash, rows });
   return rows;
 }
+
+/** Every registered merchant, scanned once from the deployment block and then only the new blocks. */
+const merchantCache = new Map<string, { block: bigint; hash: Hex; rows: { merchant: Address; block: bigint }[] }>();
+export async function merchants(c: Context, end: bigint) {
+  if (c.net.deployBlock === undefined) throw new HttpError(503, "Configure the router deployment block.");
+  const key = c.net.chain.id + "/" + c.router;
+  let previous = merchantCache.get(key);
+  if (
+    previous &&
+    (previous.block > end || (await c.client.getBlock({ blockNumber: previous.block })).hash !== previous.hash)
+  )
+    previous = undefined;
+  if (previous?.block === end) return previous.rows;
+  const logs = await getLogsChunked(c.client, {
+    address: c.router,
+    event: getAbiItem({ abi: revenueRouterAbi, name: "MerchantRegistered" }),
+    fromBlock: previous ? previous.block + 1n : c.net.deployBlock,
+    toBlock: end,
+  });
+  const rows = [...(previous?.rows ?? [])];
+  for (const l of logs) if (l.args.merchant && l.blockNumber !== null) rows.push({ merchant: l.args.merchant, block: l.blockNumber });
+  merchantCache.set(key, { block: end, hash: (await c.client.getBlock({ blockNumber: end })).hash, rows });
+  return rows;
+}

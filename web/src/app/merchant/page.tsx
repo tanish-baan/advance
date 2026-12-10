@@ -9,6 +9,7 @@ import { money } from "@advance/core";
 import { z } from "zod";
 import { useTx } from "@/hooks/useTx";
 import { TxStatus } from "@/components/TxStatus";
+import { MerchantDirectory } from "@/components/MerchantDirectory";
 import { offerWire, post } from "@/lib/wire";
 export default function Merchant() {
   const tx = useTx(),
@@ -298,6 +299,7 @@ export default function Merchant() {
           )}
         </div>
         <TxStatus tx={tx} />
+        <MerchantDirectory you={account} />
       </div>
     </main>
   );

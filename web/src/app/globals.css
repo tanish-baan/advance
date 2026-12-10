@@ -121,3 +121,17 @@ table.table a { text-decoration: underline; text-underline-offset: 3px; text-dec
 .console .card > details > p { max-width: 62ch; }
 
 @media (max-width: 1023px) { .footer__legal { flex-direction: column; align-items: flex-start; } }
+
+/* merchant directory */
+.directory { margin-top: var(--s-8); }
+.directory__head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: var(--s-2) var(--s-5); }
+.directory__head .t-small { color: var(--muted); }
+.directory tr.is-you td { background: color-mix(in oklab, var(--p-surface) 70%, transparent); }
+.console .chip--you { margin-left: var(--s-2); background: var(--ink); color: var(--bg); }
+.console .chip--active { background: #d8ece6; }
+.dir-status { display: inline-flex; align-items: center; gap: var(--s-3); }
+.dir-meter { width: 72px; height: 6px; border-radius: 99px; background: color-mix(in oklab, var(--ink) 12%, transparent); overflow: hidden; }
+.dir-meter > i { display: block; height: 100%; background: var(--action); }
+.nav__logo .logo-mark { flex: none; }
+html.js-reveal .console [data-reveal] { transition-duration: .45s; }
+.directory__head h2 { font-size: var(--t-h3); }
