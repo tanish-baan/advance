@@ -1,50 +1,50 @@
 {
- "note": "Credits for the photographs in this folder: photos.mjs credits prints the footer block for the ones the pages use.",
- "photos": [
-  {
-   "file": "photo-m61716670.jpg",
-   "files": [
-    "photo-m61716670-500.jpg",
-    "photo-m61716670-960.jpg",
-    "photo-m61716670.jpg"
-   ],
-   "id": "m61716670",
-   "alt": "Two streams of espresso running into a white cup at a dark machine",
-   "by": "Gold Coast Media Lab",
-   "licence": "CC0",
-   "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-   "page": "https://commons.wikimedia.org/wiki/File:Machine_pouring_coffee_(Unsplash).jpg",
-   "source": "Wikimedia Commons"
-  },
-  {
-   "file": "photo-m61713103.jpg",
-   "files": [
-    "photo-m61713103-500.jpg",
-    "photo-m61713103-960.jpg",
-    "photo-m61713103.jpg"
-   ],
-   "id": "m61713103",
-   "alt": "Filter coffee dripping into a glass server on a scale, kettles behind, warm low light",
-   "by": "Thomas Martinsen",
-   "licence": "CC0",
-   "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-   "page": "https://commons.wikimedia.org/wiki/File:Drip_brewing_(Unsplash).jpg",
-   "source": "Wikimedia Commons"
-  },
-  {
-   "file": "photo-m147143963.jpg",
-   "files": [
-    "photo-m147143963-500.jpg",
-    "photo-m147143963-960.jpg",
-    "photo-m147143963.jpg"
-   ],
-   "id": "m147143963",
-   "alt": "Freshly roasted beans pouring from the drum into the cooling tray, steam rising",
-   "by": "Jameswasswa",
-   "licence": "CC BY-SA 4.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
-   "page": "https://commons.wikimedia.org/wiki/File:Fresh_hot_roasted_coffee_beans.jpg",
-   "source": "Wikimedia Commons"
-  }
- ]
+  "note": "Credits for the photographs in this folder: photos.mjs credits prints the footer block for the ones the pages use.",
+  "photos": [
+    {
+      "file": "photo-m61716670.jpg",
+      "files": [
+        "photo-m61716670-500.jpg",
+        "photo-m61716670-960.jpg",
+        "photo-m61716670.jpg"
+      ],
+      "id": "m61716670",
+      "alt": "Two streams of espresso running into a white cup at a dark machine",
+      "by": "Gold Coast Media Lab",
+      "licence": "CC0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "page": "https://commons.wikimedia.org/wiki/File:Machine_pouring_coffee_(Unsplash).jpg",
+      "source": "Wikimedia Commons"
+    },
+    {
+      "file": "photo-m61713103.jpg",
+      "files": [
+        "photo-m61713103-500.jpg",
+        "photo-m61713103-960.jpg",
+        "photo-m61713103.jpg"
+      ],
+      "id": "m61713103",
+      "alt": "Filter coffee dripping into a glass server on a scale, kettles behind, warm low light",
+      "by": "Thomas Martinsen",
+      "licence": "CC0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "page": "https://commons.wikimedia.org/wiki/File:Drip_brewing_(Unsplash).jpg",
+      "source": "Wikimedia Commons"
+    },
+    {
+      "file": "photo-m61712989.jpg",
+      "files": [
+        "photo-m61712989-500.jpg",
+        "photo-m61712989-960.jpg",
+        "photo-m61712989.jpg"
+      ],
+      "id": "m61712989",
+      "alt": "Roasted beans turning in a roaster's cooling tray under the stirring arm",
+      "by": "Alex Jones",
+      "licence": "CC0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "page": "https://commons.wikimedia.org/wiki/File:Alex_Jones_2014_(Unsplash).jpg",
+      "source": "Wikimedia Commons"
+    }
+  ]
 }

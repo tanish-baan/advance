@@ -183,3 +183,41 @@ export async function merchants(c: Context, end: bigint) {
   merchantCache.set(key, { block: end, hash: (await c.client.getBlock({ blockNumber: end })).hash, rows });
   return rows;
 }
+
+type Order = { merchant: Address; orderId: Hex; amount: bigint; toLender: bigint; hash: Hex; timestamp: bigint };
+/** One buyer's purchases across every merchant: Paid logs filtered by the indexed payer, then only new blocks. */
+const orderCache = new Map<string, { block: bigint; hash: Hex; rows: Order[] }>();
+export async function orders(c: Context, payer: Address, end: bigint) {
+  if (c.net.deployBlock === undefined) throw new HttpError(503, "Configure the router deployment block.");
+  const key = [c.net.chain.id, c.router, payer.toLowerCase()].join("/");
+  let previous = orderCache.get(key);
+  if (
+    previous &&
+    (previous.block > end || (await c.client.getBlock({ blockNumber: previous.block })).hash !== previous.hash)
+  )
+    previous = undefined;
+  if (previous?.block === end) return previous.rows;
+  const logs = await getLogsChunked(c.client, {
+    address: c.router,
+    event: getAbiItem({ abi: revenueRouterAbi, name: "Paid" }),
+    args: { payer },
+    fromBlock: previous ? previous.block + 1n : c.net.deployBlock,
+    toBlock: end,
+  });
+  const rows = [...(previous?.rows ?? [])];
+  const times = new Map<bigint, bigint>();
+  for (const l of logs) {
+    const { merchant, orderId, amount, toLender } = l.args;
+    if (!merchant || !orderId || amount === undefined || toLender === undefined || l.blockNumber === null || !l.transactionHash)
+      continue;
+    let timestamp = times.get(l.blockNumber);
+    if (timestamp === undefined) {
+      timestamp = (await c.client.getBlock({ blockNumber: l.blockNumber })).timestamp;
+      times.set(l.blockNumber, timestamp);
+    }
+    rows.push({ merchant, orderId, amount, toLender, hash: l.transactionHash, timestamp });
+  }
+  if (!orderCache.has(key) && orderCache.size >= 200) orderCache.delete(orderCache.keys().next().value!);
+  orderCache.set(key, { block: end, hash: (await c.client.getBlock({ blockNumber: end })).hash, rows });
+  return rows;
+}

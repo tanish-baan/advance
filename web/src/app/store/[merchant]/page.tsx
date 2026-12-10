@@ -1,6 +1,7 @@
 "use client";
 import { use, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useQuery } from "@tanstack/react-query";
 import { useReadContracts, useSignTypedData } from "wagmi";
 import {
   encodeAbiParameters,
@@ -8,12 +9,15 @@ import {
   erc20Abi,
   isAddress,
   keccak256,
+  parseUnits,
   zeroAddress,
   type Address,
 } from "viem";
-import { authorizationWindow, checkoutTypedData, revenueRouterAbi } from "@aevum-kit/aevum";
+import { advanceVaultAbi, authorizationWindow, checkoutTypedData, revenueRouterAbi, txUrl } from "@aevum-kit/aevum";
+import { money } from "@advance/core";
 import { z } from "zod";
 import { useTx } from "@/hooks/useTx";
+import { LiveGlass } from "@/components/LiveGlass";
 import { hex, post, quoteWire } from "@/lib/wire";
 
 const items = [
@@ -40,38 +44,53 @@ const items = [
     name: "Coffee beans",
     note: "A bag of this week's roast",
     price: "2.00",
-    photo: "photo-m147143963",
-    alt: "Freshly roasted beans pouring from the drum into the cooling tray",
-    position: "40% 50%",
+    photo: "photo-m61712989",
+    alt: "Roasted beans turning in a roaster's cooling tray under the stirring arm",
+    position: "30% 50%",
   },
 ] as const;
 type Item = (typeof items)[number];
 type Mode = "Gasless" | "Standard";
+/** What the vault takes from one sale right now: the open lien's split, capped at what is still owed. */
+type Split = { bps: number; owed: bigint } | null;
+
+const short = (a: string) => a.slice(0, 6) + "…" + a.slice(-4);
+const nameOf = (amount: bigint) => items.find((i) => parseUnits(i.price, 6) === amount)?.name ?? "Sale";
+/** tUSD8 with at least two decimals: 1.00, 0.15, 0.0945. */
+const tusd = (units: bigint) => {
+  const [whole, frac = ""] = money(units).split(".");
+  return whole + "." + frac.padEnd(2, "0");
+};
 
 export default function Store({ params }: { params: Promise<{ merchant: string }> }) {
   const { merchant } = use(params);
   const tx = useTx();
   const [mode, setMode] = useState<Mode>("Gasless");
-  const router = tx.net.router;
+  const valid = isAddress(merchant);
+  const { router, vault, chain } = tx.net;
   const { data } = useReadContracts({
     contracts: [
+      { chainId: chain.id, address: router ?? zeroAddress, abi: revenueRouterAbi, functionName: "token" },
       {
-        chainId: tx.net.chain.id,
-        address: router ?? zeroAddress,
-        abi: revenueRouterAbi,
-        functionName: "token",
+        chainId: chain.id,
+        address: vault ?? zeroAddress,
+        abi: advanceVaultAbi,
+        functionName: "lienOf",
+        args: [valid ? merchant : zeroAddress],
       },
     ],
     allowFailure: false,
-    query: { enabled: !!router, refetchInterval: 5000 },
+    query: { enabled: !!router && !!vault && valid, refetchInterval: 5000 },
   });
-  const valid = isAddress(merchant);
+  const lien = data?.[1];
+  const split: Split = lien && lien[6] === 1 ? { bps: lien[5], owed: lien[0] + lien[1] - lien[2] } : null;
+
   return (
     <main id="top" className="console">
       <div className="wrap">
         <div className="store-head">
           <header className="console__head" style={{ marginBottom: 0 }}>
-            <p className="t-label muted">Merchant storefront</p>
+            <p className="t-label muted">Merchant storefront · {valid ? short(merchant) : "unknown"}</p>
             <h1>Coffee counter</h1>
             <p className="t-lead">
               Choose a coffee and pay in testnet tUSD8. Every sale adds to this merchant&rsquo;s credit file.
@@ -98,43 +117,64 @@ export default function Store({ params }: { params: Promise<{ merchant: string }
             </p>
           </div>
         </div>
-        <div className="menu">
-          {items.map((item) => (
-            <Product
-              key={item.sku}
-              item={item}
-              mode={mode}
-              merchant={valid ? merchant : undefined}
-              token={data?.[0]}
-            />
-          ))}
+        <div
+          className="store-glass"
+          data-live-fx="fluted-glass"
+          data-fx-params='{"ribWidth":30,"speed":0.08,"distortion":0.6,"highlight":0.22}'
+          data-fx-seed="31"
+        >
+          <ul className="tickets">
+            {items.map((item, i) => (
+              <Ticket
+                key={item.sku}
+                n={i + 1}
+                item={item}
+                mode={mode}
+                split={split}
+                merchant={valid ? merchant : undefined}
+                token={data?.[0]}
+              />
+            ))}
+          </ul>
         </div>
         {!valid ? (
           <p className="tx-status">Invalid merchant address.</p>
         ) : !router ? (
           <p className="tx-status">Awaiting router deployment.</p>
         ) : !tx.account ? (
-          <p className="tx-status">Connect a wallet to pay.</p>
-        ) : null}
-        <p className="menu__credits">
-          Photographs from Wikimedia Commons: espresso by Gold Coast Media Lab (CC0), filter coffee by Thomas
-          Martinsen (CC0), roasting by Jameswasswa (
-          <a href="https://creativecommons.org/licenses/by-sa/4.0/" rel="license noreferrer" target="_blank">
-            CC BY-SA 4.0
-          </a>
-          ).
-        </p>
+          <p className="tx-status">Connect a wallet to pay and to see your orders.</p>
+        ) : (
+          <Orders payer={tx.account} chainId={chain.id} here={merchant} />
+        )}
       </div>
+      <LiveGlass />
     </main>
   );
 }
 
-/** One menu card with its own transaction, so paying for one item never locks the others. */
-function Product({ item, mode, merchant, token }: { item: Item; mode: Mode; merchant?: Address; token?: Address }) {
+/** One receipt-style ticket with its own transaction, so paying for one item never locks the others. */
+function Ticket({
+  n,
+  item,
+  mode,
+  split,
+  merchant,
+  token,
+}: {
+  n: number;
+  item: Item;
+  mode: Mode;
+  split: Split;
+  merchant?: Address;
+  token?: Address;
+}) {
   const tx = useTx();
   const nav = useRouter();
   const sign = useSignTypedData();
   const router = tx.net.router;
+  const amount = parseUnits(item.price, 6);
+  const share = split ? (amount * BigInt(split.bps)) / 10_000n : 0n;
+  const toLender = split && share > split.owed ? split.owed : share;
 
   async function buy() {
     if (!merchant || !router || !token || !tx.account) throw new Error("Connect your wallet to a configured store.");
@@ -182,46 +222,151 @@ function Product({ item, mode, merchant, token }: { item: Item; mode: Mode; merc
   }
 
   return (
-    <article className="item" aria-busy={tx.pending}>
-      <div className="item__photo">
-        {/* eslint-disable-next-line @next/next/no-img-element -- static srcset from public/photos */}
-        <img
-          src={`/photos/${item.photo}.jpg`}
-          srcSet={`/photos/${item.photo}-500.jpg 500w, /photos/${item.photo}-960.jpg 960w, /photos/${item.photo}.jpg 1280w`}
-          sizes="(max-width: 767px) 100vw, (max-width: 1279px) 50vw, 420px"
-          width={1280}
-          height={853}
-          alt={item.alt}
-          loading="lazy"
-          decoding="async"
-          style={{ objectPosition: item.position }}
-        />
-        <span className="item__tag">{mode === "Gasless" ? "Gasless" : "Standard"}</span>
-      </div>
-      <div className="item__body">
-        <div className="item__text">
-          <h2>{item.name}</h2>
-          <p>{item.note}</p>
+    <li className="ticket" aria-busy={tx.pending}>
+      <span className="ticket__slot" aria-hidden="true" />
+      <div className="ticket__paper">
+        <div className="ticket__photo">
+          {/* eslint-disable-next-line @next/next/no-img-element -- static srcset from public/photos */}
+          <img
+            src={`/photos/${item.photo}.jpg`}
+            srcSet={`/photos/${item.photo}-500.jpg 500w, /photos/${item.photo}-960.jpg 960w, /photos/${item.photo}.jpg 1280w`}
+            sizes="(max-width: 767px) 100vw, (max-width: 1279px) 50vw, 400px"
+            width={1280}
+            height={853}
+            alt={item.alt}
+            loading="lazy"
+            decoding="async"
+            style={{ objectPosition: item.position }}
+          />
+          <span className="ticket__tag">{mode}</span>
         </div>
-        <p className="item__price">
-          {item.price}
-          <small>tUSD8</small>
+        <p className="ticket__head">
+          <span className="ticket__name">{item.name}</span>
+          <span className="ticket__no">#{String(n).padStart(2, "0")}</span>
         </p>
+        <p className="ticket__note">{item.note}</p>
+        <p className="ticket__line">
+          <span>Price</span>
+          <b>{item.price} tUSD8</b>
+        </p>
+        <dl className="ticket__split">
+          <div>
+            <dt>To merchant</dt>
+            <dd>{tusd(amount - toLender)}</dd>
+          </div>
+          <div className="is-lender">
+            <dt>To lender</dt>
+            <dd>{tusd(toLender)}</dd>
+          </div>
+        </dl>
+        <div className="ticket__foot">
+          <span className={"ticket__stamp" + (split ? " is-split" : "")}>
+            {split ? `Repaying · ${split.bps / 100}%` : "No advance"}
+          </span>
+          <button
+            className="btn btn--primary ticket__pay"
+            disabled={!tx.account || !router || !token || !merchant || tx.pending}
+            onClick={() => tx.run(buy, { loading: `Ordering ${item.name.toLowerCase()}` })}
+          >
+            {tx.pending ? (
+              <>
+                <span className="ticket__spin" aria-hidden="true" />
+                Paying
+              </>
+            ) : (
+              <>
+                Pay {item.price}
+                <svg viewBox="0 0 12 12" aria-hidden="true">
+                  <path
+                    d="M4.5 3l3 3-3 3"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.6"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              </>
+            )}
+          </button>
+        </div>
       </div>
-      <button
-        className="btn btn--primary item__pay"
-        disabled={!tx.account || !router || !token || !merchant || tx.pending}
-        onClick={() => tx.run(buy, { loading: `Ordering ${item.name.toLowerCase()}` })}
-      >
-        {tx.pending ? (
-          <>
-            <span className="item__spin" aria-hidden="true" />
-            Paying {item.price} tUSD8
-          </>
-        ) : (
-          <>Pay {item.price} tUSD8</>
-        )}
-      </button>
-    </article>
+    </li>
+  );
+}
+
+const orderWire = z.array(
+  z.object({
+    merchant: z.string(),
+    orderId: z.string(),
+    amount: z.coerce.bigint(),
+    toLender: z.coerce.bigint(),
+    hash: hex,
+    timestamp: z.coerce.number(),
+  }),
+);
+
+/** The connected wallet's purchases from every Advance store, newest first. */
+function Orders({ payer, chainId, here }: { payer: Address; chainId: number; here: string }) {
+  const query = useQuery({
+    queryKey: ["orders", chainId, payer],
+    queryFn: async () => {
+      const r = await fetch(`/api/orders?payer=${payer}&chainId=${chainId}`);
+      if (!r.ok) throw new Error("orders");
+      return orderWire.parse(await r.json());
+    },
+    refetchInterval: 15_000,
+  });
+  const rows = query.data ?? [];
+  const today = new Date().toDateString();
+  return (
+    <section className="orders" aria-labelledby="orders-h">
+      <div className="orders__head">
+        <h2 id="orders-h">Your orders</h2>
+        <p>Paid from {short(payer)} on Aevum, newest first</p>
+      </div>
+      {query.isPending ? (
+        <p className="orders__empty">Reading your orders from the chain…</p>
+      ) : query.isError ? (
+        <p className="orders__empty">Your orders are unavailable right now.</p>
+      ) : rows.length === 0 ? (
+        <p className="orders__empty">No orders from this wallet yet. Your first coffee will show here.</p>
+      ) : (
+        <ol className="orders__list">
+          {rows.map((o) => {
+            const when = new Date(o.timestamp * 1000);
+            return (
+              <li key={o.orderId} className="order">
+                <span className="order__chip" aria-hidden="true">
+                  {o.orderId.slice(2, 4)}
+                </span>
+                <span className="order__what">
+                  <b>{nameOf(o.amount)}</b>
+                  <span>
+                    {o.merchant.toLowerCase() === here.toLowerCase() ? "This store" : short(o.merchant)} ·{" "}
+                    {o.toLender > 0n ? `${tusd(o.toLender)} to the lender` : "all to the merchant"}
+                  </span>
+                </span>
+                <time className="order__time" dateTime={when.toISOString()}>
+                  {when.toDateString() === today
+                    ? when.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+                    : when.toLocaleDateString([], { day: "numeric", month: "short" })}
+                </time>
+                <span className="order__amt">
+                  {tusd(o.amount)}
+                  <small>tUSD8</small>
+                </span>
+                <span className="order__links">
+                  <a href={`/receipts/${o.merchant}/${o.orderId}?chainId=${chainId}`}>Receipt</a>
+                  <a href={txUrl(o.hash)} target="_blank" rel="noreferrer">
+                    Explorer
+                  </a>
+                </span>
+              </li>
+            );
+          })}
+        </ol>
+      )}
+    </section>
   );
 }
