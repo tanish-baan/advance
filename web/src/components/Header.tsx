@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useAccount } from "wagmi";
 import { networks, repoUrl } from "@/lib/env";
 import { useNetwork } from "@/lib/network";
+import { Logo } from "./Logo";
 
 /*
   nav-mega (tasteskill sections-library.md): one fixed, opaque bar on the page's .wrap. Links are plain <a>
@@ -71,7 +72,8 @@ export function Header() {
           <a className="skip-link" href="#top">
             Skip to content
           </a>
-          <a className="nav__logo" href="/">
+          <a className="nav__logo" href="/" aria-label="Advance home">
+            <Logo />
             Advance
           </a>
           <nav className="nav__links" aria-label="Main">
