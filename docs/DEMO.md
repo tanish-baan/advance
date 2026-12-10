@@ -22,8 +22,10 @@ After deploying and configuring the web environment, connect the owner on the le
 To seed the credit file, provide `MERCHANT_ADDRESS`, `ROUTER_ADDRESS`, `QUOTE_SIGNER_PRIVATE_KEY`, `RELAYER_PRIVATE_KEY` and four comma-separated `PAYER_PRIVATE_KEYS` to the local seed process:
 
 ```sh
-pnpm --filter examples exec tsx --env-file=.env src/seed-sales.ts
+cd examples && pnpm exec tsx --env-file=.env src/seed-sales.ts
 ```
+
+The public RPC can stall. If a run stops partway, check the payers' tUSD8 balances to see which sales landed, then resume with `SEED_FROM=<next sale, 0-based>`; the payer rotation is kept. To buy through a running app the way the storefront does (signed quote, buyer signature, relayed payment), set `APP_URL`, `MERCHANT_ADDRESS`, `ROUTER_ADDRESS` and `BUYER_PRIVATE_KEY` and run `src/buy-hosted.ts` the same way; it prints the split and the explorer link.
 
 The script sends twelve separate gasless sales of 0.25 tUSD8. Seeded sales are demonstration data. The script prints confirmed transaction hashes. The hosted server requires only the quote signer, underwriter and relayer secrets.
 

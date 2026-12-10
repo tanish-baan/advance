@@ -2,9 +2,25 @@
 
 Advance gives stablecoin merchants working capital against their checkout revenue on QDay Aevum. A merchant reviews a signed offer, accepts it on-chain and receives tUSD8. Subsequent sales repay a fixed share until principal and fee are covered.
 
-**Deployment status.** The application runs on a local fork of Aevum. Public contract addresses, a hosted URL and testnet receipts are pending deployment. The fork uses the actual testnet token contract at `0x456569838f1d43009A91ebA4263147Afd7233483`.
+**Live on QDay Aevum testnet (chain 44005).** App: **https://advance-delta.vercel.app** · Vault [`0x31726C32…D79f`](https://explorer-test.qday.info/address/0x31726C32c2Ae844655ed5aB30412b7E53077D79f) · Router [`0xBECd7630…5ba3`](https://explorer-test.qday.info/address/0xBECd763058C88361F11de62bcBaBbAF28D335ba3) · Token tUSD8 `0x456569838f1d43009A91ebA4263147Afd7233483`. Addresses, deployment block, policy and commit: [deployments/aevum.json](deployments/aevum.json).
 
 [Watch the narrated fork walkthrough (3 min 16 sec)](docs/advance-fork-demo.mp4) · [View the split receipt](docs/screenshots/receipt.png)
+
+### One advance, start to finish, on public testnet
+
+| Step | What happened | Transaction |
+| --- | --- | --- |
+| Deploy | Vault and router deployed, bound, policy and underwriter set | [vault](https://explorer-test.qday.info/tx/0x8bd5b3414e612856c8185dfd21daba24c6cc6e3a95807193c145ca9dccd7c2cf) · [router](https://explorer-test.qday.info/tx/0x5642f3623177022d1dccd5eb6b70a06a827ab35c8d48995a0b227d514a31f430) |
+| Fund | Owner funds the vault with 2 tUSD8 | [fund](https://explorer-test.qday.info/tx/0xc317e7bd048a8caa74835fc432eb48b79c41e7a2199810d7dc06251019d2426a) |
+| Register | Merchant registers its payout and the hosted quote signer | [register](https://explorer-test.qday.info/tx/0x27c80aef7d170348d8a6851245b257830d64392867c0817477904603ba9e15ea) |
+| Credit file | Twelve gasless 0.25 tUSD8 sales from four payers, relayed | [first sale](https://explorer-test.qday.info/tx/0xf7a9ca781e83cdc54f4e6e881c7315ef990d37e909cf11e26c0e6bbf8e17540d) · [last sale](https://explorer-test.qday.info/tx/0x3af605e238fb26ff9f6e24ccc34f6cb94803b18bcd82e182ec5771d24871ac73) |
+| Red team | A 15 tUSD8 offer signed with the real underwriter key is simulated and rejected with `ExceedsVolumeCap` (cap 1.5) | simulation, no transaction |
+| Accept | Merchant accepts 1.05 tUSD8 at a 0.0945 fee, 15% split | [accept](https://explorer-test.qday.info/tx/0x1bb088138ffeb29a863065b87f3755864305c76933722ae8ab9ada27ed5fa875) |
+| Split sale | A 1.00 tUSD8 espresso pays 0.85 to the merchant and 0.15 to the vault | [split](https://explorer-test.qday.info/tx/0xc64f30a0c52146a96dfd31c08d7927688fda4bcc7be18ae0dace9a70653ce89b) |
+| Early payoff | Merchant repays the remaining 0.9945; the advance is Repaid | [approve](https://explorer-test.qday.info/tx/0x69d5214908e58c64b09145b7d7fb3185a91c071e6a0f29995bc97c52d7e5ccfb) · [repay](https://explorer-test.qday.info/tx/0x2d139a5d8e478711411b638f277556d6bdae29de6322bcf558f3b241d1bc0f4e) |
+| Next sale | The same espresso now pays 1.00 to the merchant and 0.00 to the vault | [sale](https://explorer-test.qday.info/tx/0x2aeb94bb1edb0bdf10b644a93ca5db994670ccae0441cae5abe339a6c0983858) |
+
+The hosted demo underwrites only its demo merchant (`UNDERWRITE_ALLOWLIST`), and its relayer pays gas only for the app's own catalog orders, so the public vault cannot be drained by wash-traded merchants or the relayer by outside quotes. The demo sales window is six hours: offers need recent sales.
 
 ## Run the demo
 
@@ -86,6 +102,7 @@ Copy [web/.env.example](web/.env.example) to `web/.env.local`. Restart the app a
 | `TRUSTED_IP_HEADER`, `RELAYER_DAILY_TX_LIMIT` | Hosting provider's sanitized IP header and per-instance relay budget |
 | `LLM_PROVIDER`, `OPENROUTER_API_KEY`, `LLM_MODELS`, `LLM_DAILY_CALL_LIMIT` | Default `none`. Optional `openrouter` accepts free models and up to 40 calls per instance per day |
 | `DEMO_REDTEAM` | Set to `1` to enable the cap simulation |
+| `UNDERWRITE_ALLOWLIST` | Optional comma-separated merchant addresses. When set, only these merchants receive offers, so wash-traded merchants cannot draw on a public demo vault |
 
 ## Economics and demo assumptions
 
