@@ -147,7 +147,7 @@ html.js-reveal .console [data-reveal] { transition-duration: .45s; }
 }
 :root [data-sonner-toast].adv-toast { padding: 14px 16px; gap: 10px; box-shadow: 0 18px 40px -18px rgb(4 22 26 / .65); }
 :root [data-sonner-toast].adv-toast [data-title] { font: 500 14px/1.35 var(--font-text); letter-spacing: -0.005em; }
-:root [data-sonner-toast].adv-toast [data-description] { font: 400 12.5px/1.45 var(--font-mono); color: #a4bcb9; }
+:root [data-sonner-toast].adv-toast [data-description] { font: 400 13px/1.45 var(--font-text); color: #a4bcb9; }
 :root [data-sonner-toast][data-type="error"].adv-toast [data-description] { color: #f3c3b8; }
 :root [data-sonner-toast][data-type="success"].adv-toast [data-icon] { color: #7fd6bf; }
 :root [data-sonner-toast][data-type="error"].adv-toast [data-icon] { color: #ff9b85; }
@@ -162,3 +162,4 @@ html.js-reveal .console [data-reveal] { transition-duration: .45s; }
 .console .card > .link { align-self: flex-start; }
 /* the credit file stays in view while a long offer is read beside it */
 @media (min-width: 1024px) { .console__grid > .span-7 { position: sticky; top: calc(var(--nav) + var(--s-5)); } }
+

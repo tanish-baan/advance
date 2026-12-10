@@ -39,14 +39,14 @@ export function useTx() {
 
   /** Show a step of the running action (a loading toast that the next step replaces). */
   function progress(title: string, description?: string) {
-    toastId.current = toast.loading(title, { id: toastId.current, description });
+    toastId.current = toast.loading(title, { id: toastId.current, description: description ?? null });
   }
   /** A one-off result line, e.g. the red-team outcome. */
   function setMessage(text: string) {
     setMessageState(text);
     if (!text) return;
     sent.current = true;
-    toastId.current = toast.success(text, { id: toastId.current, duration: 8000 });
+    toastId.current = toast.success(text, { id: toastId.current, description: null, duration: 8000 });
   }
 
   async function run(fn: () => Promise<void>, opts: { loading?: string } = {}) {
@@ -63,7 +63,7 @@ export function useTx() {
     } catch (e) {
       const text = explain(e);
       setMessageState(text);
-      toast.error(text, { id: toastId.current });
+      toast.error(text, { id: toastId.current, description: null });
     } finally {
       setPending(false);
     }

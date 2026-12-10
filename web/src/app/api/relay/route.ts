@@ -2,6 +2,7 @@ import {limited,clientIp} from "@/server/limits";
 import { NextResponse } from "next/server";
 import {
   BaseError,
+  ContractFunctionRevertedError,
   createPublicClient,
   createWalletClient,
   http,
@@ -203,6 +204,27 @@ export async function POST(req: Request) {
       console.error("[relay] relayer is out of gas", account.address);
       return fail("The relayer is out of gas. Use Standard mode for now.", 503);
     }
-    return fail("Payment could not be submitted. Check the quote, balance, and signature.");
+    const reason = revertReason(e);
+    console.warn("[relay] payment rejected:", reason);
+    return fail(explainRevert(reason));
   }
+}
+
+/** The token's or router's revert reason, or viem's short message when the node gave none. */
+function revertReason(e: unknown): string {
+  if (!(e instanceof BaseError)) return e instanceof Error ? e.message.slice(0, 200) : "unknown";
+  const reverted = e.walk((x) => x instanceof ContractFunctionRevertedError);
+  if (reverted instanceof ContractFunctionRevertedError) return reverted.data?.errorName ?? reverted.reason ?? reverted.shortMessage;
+  return e.shortMessage;
+}
+
+/** One plain sentence for the buyer. */
+function explainRevert(reason: string): string {
+  if (/exceeds balance|insufficient balance/i.test(reason)) return "Your wallet doesn't hold enough tUSD8 for this order.";
+  if (/invalid signature|ECRecover|signature/i.test(reason))
+    return "Your wallet's signature didn't match this payment. Try Standard mode, or sign with MetaMask.";
+  if (/expired|not yet valid/i.test(reason)) return "The signature expired before it was sent. Try again.";
+  if (/used or canceled|already used|AlreadyPaid/i.test(reason)) return "This order was already paid. Start a new order.";
+  if (/QuoteExpired/.test(reason)) return "The price quote expired. Try again.";
+  return "The payment was rejected on-chain: " + reason.slice(0, 160);
 }
