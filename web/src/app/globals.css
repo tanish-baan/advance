@@ -156,3 +156,9 @@ html.js-reveal .console [data-reveal] { transition-duration: .45s; }
 :root [data-sonner-toast].adv-toast .sonner-loader { --sonner-loader-color: #7fd6bf; }
 :root [data-sonner-toast].adv-toast .sonner-loading-bar { background: #7fd6bf; }
 
+/* ---------------------------------------------------------------- merchant page spacing */
+.console__grid > section + section { margin-top: 0; }
+.console__grid + section { margin-top: var(--s-5); }
+.console .card > .link { align-self: flex-start; }
+/* the credit file stays in view while a long offer is read beside it */
+@media (min-width: 1024px) { .console__grid > .span-7 { position: sticky; top: calc(var(--nav) + var(--s-5)); } }
