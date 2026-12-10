@@ -7,7 +7,7 @@ function transaction(name) {
   const tx = run.transactions.find((t) => t.contractName === name && t.transactionType === "CREATE");
   const receipt = run.receipts.find((r) => r.transactionHash === tx?.hash);
   if (!receipt || BigInt(receipt.status) !== 1n) throw Error("Missing confirmed " + name + " deployment.");
-  return { address: receipt.contractAddress, hash: tx.hash, block: Number(BigInt(receipt.blockNumber)) };
+  return { address: receipt.contractAddress ?? tx.contractAddress, hash: tx.hash, block: Number(BigInt(receipt.blockNumber)) };
 }
 const vault = transaction("AdvanceVault"),
   router = transaction("RevenueRouter");
