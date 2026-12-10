@@ -80,8 +80,6 @@
   #how .steps > .card > .panel { grid-column: 2; grid-row: 1 / span 4; --p-h: 300px; margin: 0; border-radius: var(--r-md); }
 }
 /* tablets: two screens, the panels sized so the steps fill them */
-@media (min-width: 640px) and (max-width: 1023px) { #how { --h: 2; } #how .panel { --p-h: 400px; } #cap .frame--split.frame--lit { --ratio: 56%; } }
-@media (min-width: 820px) and (max-width: 1023px) { #how .panel { --p-h: 490px; } }
 @media (max-width: 639px) { #how { --hm: 2; } #how .panel { --p-h: 280px; } }
 
 /* ---------------------------------------------------------------- #ledger: the app frame (sections-library.md, app-frame) */
@@ -163,7 +161,106 @@ html .close--word .close__word { padding-block: 0.22em; }
 
 /* #questions: the network card fills the left column down to the last answer */
 #questions .split-copy { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-5); }
-#questions .net-frame { --ratio: 0px; align-self: stretch; flex: 1 1 auto; min-height: 260px; margin-top: var(--s-5); }
 .mini__mono { font-family: var(--font-mono); font-size: 12px; }
-@media (max-width: 1023px) { #questions .net-frame { flex: none; height: 216px; min-height: 0; } }
-@media (max-width: 639px) { #questions .net-frame { display: none; } }
+
+/* ================================================================ owner's pass: no full-screen gaps, more motion */
+
+/* sections size to their content with one even rhythm (the kit's one-screen sections left big empty bands) */
+html main#top > section:not(.hero) { height: auto; min-height: 0; padding-block: clamp(48px, 5.5vw, 80px); }
+html main#top > section:not(.hero) > .wrap { height: auto; }
+html main#top > section#flow { padding-top: clamp(56px, 6vw, 88px); }
+html footer.closing { height: auto; min-height: 0; padding-block: clamp(80px, 9vw, 128px) var(--s-7); }
+html footer.closing > .wrap { height: auto; display: grid; gap: clamp(64px, 8vw, 112px); }
+html .close--word .close__word { margin-top: var(--s-6); }
+#ledger .app.fill { flex: none; height: clamp(440px, 46vw, 580px); }
+@media (max-width: 639px) { #ledger .app.fill { height: 460px; } #how .panel { --p-h: 260px; } }
+@media (min-width: 640px) and (max-width: 1023px) { #how .panel { --p-h: 300px; } #cap .frame--split.frame--lit { --ratio: 56%; } }
+
+/* scroll reveal (Reveal.tsx adds html.js-reveal; nothing hides without it or under reduced motion) */
+html.js-reveal [data-reveal] { opacity: 0; transform: translateY(24px);
+  transition: opacity .5s cubic-bezier(.2,.8,.2,1), transform .6s cubic-bezier(.2,.8,.2,1);
+  transition-delay: calc(var(--i, 0) * 70ms); }
+html.js-reveal [data-reveal].is-in { opacity: 1; transform: none; }
+
+/* the hero: two soft gradient shapes drifting behind the words, the console floating on its painted ground */
+.hero--centred { position: relative; overflow: clip; }
+.hero--centred::before, .hero--centred::after { content: ""; position: absolute; z-index: 0; pointer-events: none; border-radius: 50%; filter: blur(8px); }
+.hero--centred::before { width: 620px; height: 620px; left: -180px; top: -140px;
+  background: radial-gradient(closest-side, rgb(127 214 191 / .45), transparent 70%); animation: drift-a 16s ease-in-out infinite alternate; }
+.hero--centred::after { width: 560px; height: 560px; right: -160px; top: 40px;
+  background: radial-gradient(closest-side, rgb(6 82 92 / .16), transparent 70%); animation: drift-b 19s ease-in-out infinite alternate; }
+@keyframes drift-a { to { translate: 120px 80px; scale: 1.15; } }
+@keyframes drift-b { to { translate: -140px 60px; scale: .9; } }
+.hero__window .ly-piece { animation: float 7s ease-in-out infinite; }
+@keyframes float { 50% { translate: 0 -8px; } }
+
+/* bars fill as their block arrives */
+.mini__bar, .flow__bar i, .lien__track i, .mini__progress i { transition: transform .9s cubic-bezier(.2,.8,.2,1) .25s, width 1s cubic-bezier(.2,.8,.2,1) .3s; }
+.mini__bar { transform-origin: left; }
+html.js-reveal [data-reveal]:not(.is-in) .mini__bar { transform: scaleX(0); }
+html.js-reveal [data-reveal]:not(.is-in) .mini__progress i,
+html.js-reveal [data-reveal]:not(.is-in) .lien__track i { width: 0 !important; }
+
+/* #flow: three real sales, each bar split as the chain split it */
+.flow-top { align-items: end; row-gap: var(--s-4); margin-bottom: var(--s-7); }
+.flow-top .t-lead { color: var(--ink); }
+.flow { display: grid; gap: var(--s-3); margin: 0; padding: 0; list-style: none; }
+.flow__row { display: grid; grid-template-columns: minmax(0, 3.4fr) minmax(0, 4fr) minmax(0, 2.4fr) auto; gap: var(--s-6); align-items: center;
+  padding: var(--s-5) var(--s-6); background: #fff; border: 1px solid rgb(6 82 92 / .12); border-radius: var(--r-lg);
+  transition: opacity .5s cubic-bezier(.2,.8,.2,1), transform .6s cubic-bezier(.2,.8,.2,1), translate .25s ease, box-shadow .25s ease; }
+.flow__row:hover { translate: 0 -2px; box-shadow: 0 16px 34px -22px rgb(6 40 46 / .45); }
+.flow__when { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--s-3); align-items: center; }
+.flow__step { grid-row: span 2; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--p-surface); font-weight: 500; }
+.flow__when b { font-weight: 500; font-size: var(--t-card); }
+.flow__when > span:last-child { color: var(--ink); opacity: .78; font-size: var(--t-small); }
+.flow__bar { position: relative; display: flex; gap: 3px; height: 14px; border-radius: 99px; background: #e3ecea; overflow: hidden; }
+.flow__bar i { display: block; height: 100%; }
+.flow__m { width: calc(var(--m) * 1%); background: #06525c; }
+.flow__l { width: calc(var(--l) * 1%); background: #3fb59a; }
+html.js-reveal .flow__row:not(.is-in) .flow__bar i { width: 0; }
+.flow__coin { position: absolute; top: 50%; left: 0; width: 10px; height: 10px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 2px #06525c; translate: -12px -50%; opacity: 0; }
+.flow__row.is-in .flow__coin, html:not(.js-reveal) .flow__coin { animation: coin 2.6s cubic-bezier(.45,0,.2,1) infinite; animation-delay: calc(var(--i, 0) * .4s + .8s); }
+@keyframes coin { 0% { left: 0; opacity: 0; } 12% { opacity: 1; } 88% { opacity: 1; } 100% { left: 100%; opacity: 0; } }
+.flow__amounts { display: grid; gap: 4px; font-size: var(--t-small); font-variant-numeric: tabular-nums; }
+.flow__amounts b { font-weight: 500; font-size: var(--t-body); }
+.flow__vault b { color: #0b6f5c; }
+.flow__tx { white-space: nowrap; }
+@media (max-width: 1023px) { .flow__row { grid-template-columns: minmax(0, 1fr); gap: var(--s-4); } .flow__amounts { grid-template-columns: 1fr 1fr; } }
+
+/* live vault figures */
+.live { margin-top: var(--s-6); padding: clamp(24px, 3vw, 40px); border-radius: var(--r-lg); background: #06525c; color: #f7f9f8; display: grid; gap: var(--s-5); justify-items: start; }
+.live__label { display: flex; align-items: center; gap: 10px; font-size: var(--t-small); color: #c1d0d2; }
+.live__dot { width: 8px; height: 8px; border-radius: 50%; background: #7fd6bf; animation: pulse 1.8s ease-out infinite; }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 rgb(127 214 191 / .6); } 100% { box-shadow: 0 0 0 12px rgb(127 214 191 / 0); } }
+.live__grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-6); margin: 0; width: 100%; }
+.live__grid dt { color: #c1d0d2; font-size: var(--t-small); margin-bottom: var(--s-2); }
+.live__grid dd { margin: 0; font: 400 clamp(32px, 3.6vw, 52px)/1 var(--font-display); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.live__grid dd small { font: 400 14px/1 var(--font-text); color: #c1d0d2; margin-left: 6px; letter-spacing: 0; }
+.live .link { color: #f7f9f8; }
+@media (max-width: 767px) { .live__grid { grid-template-columns: 1fr 1fr; } }
+
+/* footer brand */
+.footer__brand { display: flex; align-items: center; gap: 12px; font: 400 28px/1 var(--font-display); letter-spacing: -0.02em; margin-bottom: var(--s-4); }
+
+/* snappier hover on the step cards and the ledger window */
+#how .card { transition: opacity .5s cubic-bezier(.2,.8,.2,1), transform .6s cubic-bezier(.2,.8,.2,1), translate .25s ease, box-shadow .25s ease; }
+#how .card:hover { translate: 0 -3px; box-shadow: 0 18px 40px -26px rgb(6 40 46 / .5); }
+
+@media (prefers-reduced-motion: reduce) {
+  .hero--centred::before, .hero--centred::after, .hero__window .ly-piece, .flow__coin, .live__dot { animation: none !important; }
+}
+
+/* the statement gets a screen of its own, so its scattered letters assemble inside it */
+html main#top > section#limits { min-height: 72svh; display: flex; align-items: center; }
+html main#top > section#limits > .wrap { width: min(100% - 2 * var(--gut), 1280px); }
+#limits { overflow-x: clip; }
+/* the test run's frame: shorter, so the terminal fills it */
+#cap .frame--split.frame--lit { --ratio: 62%; }
+/* questions: heading row, then four answers two by two */
+.questions-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--s-4); margin-bottom: var(--s-6); }
+.faq--grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-4); }
+.faq--grid > .faq__item { padding: var(--s-6); border: 1px solid rgb(6 82 92 / .12); border-radius: var(--r-lg); background: #fff; }
+.faq--grid > .faq__item:first-child { padding-top: var(--s-6); }
+@media (max-width: 767px) { .faq--grid { grid-template-columns: minmax(0, 1fr); } }
+
+html .faq--grid > .faq__item:first-child { padding-top: var(--s-6); }

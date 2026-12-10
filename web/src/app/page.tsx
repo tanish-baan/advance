@@ -1,13 +1,15 @@
 import type { CSSProperties } from "react";
 import { repoUrl } from "@/lib/env";
+import { LiveStats } from "@/components/LiveStats";
+import { Logo } from "@/components/Logo";
 import "./home.css";
 
 /*
   type: software (page type software, site-kind software)
   deal: hero centred · palette teal-on-paper · type funnel · radius sharp · nav-mega · footer-dark · close-word ·
         rhythm surface-pairs (#cap) · buttons tonal · mark wordmark · effect painterly-landscape (hero window) ·
-        moments letters-assemble (#limits), iris-opens (#cap)
-  screens: hero 1 · #how 1 · #questions 1 · #ledger 1 · #limits 1 · #cap 1 · footer.closing 1
+        moment letters-assemble (#limits); the owner asked for content-height sections and more motion
+  sections size to their content (the owner asked for no full-screen gaps): hero · #flow · #how · #questions · #ledger · #limits · #cap · footer
 */
 
 const demoMerchant = process.env.NEXT_PUBLIC_DEMO_MERCHANT;
@@ -56,6 +58,13 @@ const collections = [
   ["Espresso", "1.00", "0.10", "08:12"],
   ["Filter coffee", "1.50", "0.15", "07:55"],
   ["Coffee beans", "2.00", "0.20", "07:41"],
+];
+
+/* the demo merchant's real sales on Aevum testnet: before the advance, while repaying, after payoff */
+const flowRows = [
+  { step: "1", when: "Before the advance", what: "Seeded sale, 0.25 tUSD8", toMerchant: "0.25", toLender: "0.00", merchant: "100", lender: "0", tx: "0xf7a9ca781e83cdc54f4e6e881c7315ef990d37e909cf11e26c0e6bbf8e17540d" },
+  { step: "2", when: "While repaying", what: "Espresso, 1.00 tUSD8 at a 15% split", toMerchant: "0.85", toLender: "0.15", merchant: "85", lender: "15", tx: "0xc64f30a0c52146a96dfd31c08d7927688fda4bcc7be18ae0dace9a70653ce89b" },
+  { step: "3", when: "After payoff", what: "Espresso, 1.00 tUSD8", toMerchant: "1.00", toLender: "0.00", merchant: "100", lender: "0", tx: "0x2aeb94bb1edb0bdf10b644a93ca5db994670ccae0441cae5abe339a6c0983858" },
 ];
 
 const tests = [
@@ -168,13 +177,55 @@ export default function Home() {
         </div>
       </section>
 
+      <section className="section" id="flow" aria-labelledby="flow-h">
+        <div className="wrap">
+          <div className="grid flow-top">
+            <h2 id="flow-h" className="span-6" data-reveal>
+              Three real sales on Aevum testnet
+            </h2>
+            <p className="t-lead span-5 start-8" data-reveal>
+              One merchant, recorded on-chain. The checkout split each sale while the advance was open, then stopped the
+              moment it was repaid.
+            </p>
+          </div>
+          <ol className="flow" data-reveal-group>
+            {flowRows.map((r) => (
+              <li key={r.tx} className="flow__row" data-reveal style={v({ "--m": r.merchant, "--l": r.lender })}>
+                <div className="flow__when">
+                  <span className="flow__step">{r.step}</span>
+                  <b>{r.when}</b>
+                  <span>{r.what}</span>
+                </div>
+                <div className="flow__bar" aria-hidden="true">
+                  <i className="flow__m" />
+                  <i className="flow__l" />
+                  <span className="flow__coin" />
+                </div>
+                <div className="flow__amounts">
+                  <span>
+                    Merchant <b>{r.toMerchant}</b>
+                  </span>
+                  <span className="flow__vault">
+                    Lender <b>{r.toLender}</b>
+                  </span>
+                </div>
+                <a className="link flow__tx" href={"https://explorer-test.qday.info/tx/" + r.tx} target="_blank" rel="noreferrer">
+                  View transaction
+                </a>
+              </li>
+            ))}
+          </ol>
+          <LiveStats />
+        </div>
+      </section>
+
       <section className="section" id="how" aria-labelledby="how-h">
         <div className="wrap">
-          <div className="section-head">
+          <div className="section-head" data-reveal>
             <h2 id="how-h">An advance in 3 steps</h2>
           </div>
-          <div className="grid steps">
-            <article className="card card--row span-4 m-nolift">
+          <div className="grid steps" data-reveal-group>
+            <article className="card card--row span-4 m-nolift" data-reveal>
               <span className="step-num">1</span>
               <h3>Sell through the checkout</h3>
               <p>Each paid order adds to your credit file: volume, payment count and distinct payers.</p>
@@ -198,7 +249,7 @@ export default function Home() {
                 </div>
               </div>
             </article>
-            <article className="card card--row span-4 m-nolift">
+            <article className="card card--row span-4 m-nolift" data-reveal>
               <span className="step-num">2</span>
               <h3>Accept a signed offer</h3>
               <p>The underwriter signs principal, fee, split and term. You accept in one transaction.</p>
@@ -231,7 +282,7 @@ export default function Home() {
                 </div>
               </div>
             </article>
-            <article className="card card--row span-4 m-nolift">
+            <article className="card card--row span-4 m-nolift" data-reveal>
               <span className="step-num">3</span>
               <h3>Repay from each sale</h3>
               <p>Checkout sends your split to the vault and stops at the exact amount owed.</p>
@@ -274,45 +325,15 @@ export default function Home() {
       <section className="section" id="questions" aria-labelledby="questions-h">
         <div className="wrap">
           <div className="grid">
-            <div className="span-5 split-copy">
+            <div className="span-12 questions-head" data-reveal>
               <h2 id="questions-h">Questions</h2>
               <a className="link" href="/docs#underwriting">
                 Read how offers are priced
               </a>
-              <div className="frame frame--lit net-frame">
-                <div className="stage">
-                  <div className="at-rise fit" style={v({ "--ax": "32px", "--ay": "32px", "--fit-max": "380px" })}>
-                    <div className="ui ui-panel mini mini--net" role="img" aria-label="Network details: QDay Aevum testnet, tUSD8 with 6 decimals, EIP-3009 gasless payments">
-                      <div className="mini__head">
-                        <b>Network</b>
-                        <span>Testnet</span>
-                      </div>
-                      <dl>
-                        <div>
-                          <dt>Chain</dt>
-                          <dd>QDay Aevum</dd>
-                        </div>
-                        <div>
-                          <dt>Stablecoin</dt>
-                          <dd>tUSD8 · 6 decimals</dd>
-                        </div>
-                        <div>
-                          <dt>Gasless payments</dt>
-                          <dd>EIP-3009</dd>
-                        </div>
-                        <div>
-                          <dt>Token contract</dt>
-                          <dd className="mini__mono">0x4565…3483</dd>
-                        </div>
-                      </dl>
-                    </div>
-                  </div>
-                </div>
-              </div>
             </div>
-            <div className="faq span-6 start-7">
+            <div className="faq faq--grid span-12" data-reveal-group>
               {questions.map(([q, a]) => (
-                <div className="faq__item" key={q}>
+                <div className="faq__item" key={q} data-reveal>
                   <h3>{q}</h3>
                   <p>{a}</p>
                 </div>
@@ -324,10 +345,10 @@ export default function Home() {
       <section className="section" id="ledger" aria-labelledby="ledger-h">
         <div className="wrap">
           <div className="grid">
-            <h2 id="ledger-h" className="span-5">
+            <h2 id="ledger-h" className="span-5" data-reveal>
               Every advance on one ledger
             </h2>
-            <div className="span-6 start-7 ledger-intro">
+            <div className="span-6 start-7 ledger-intro" data-reveal>
               <p className="t-lead">
                 Pick an advance to see its terms and each sale that paid it down. Collection ends at principal plus fee.
               </p>
@@ -336,7 +357,7 @@ export default function Home() {
               </a>
             </div>
           </div>
-          <div className="ui app fill" role="img" aria-label="The Advance ledger: eleven advances, one open with 1.80 of 5.30 tUSD8 repaid">
+          <div className="ui app fill" data-reveal role="img" aria-label="The Advance ledger: eleven advances, one open with 1.80 of 5.30 tUSD8 repaid">
             <div className="app__pane app__pane--list" aria-hidden="true">
               <div className="ledger ui ui-ledger">
                 <div className="ledger__bar">
@@ -435,13 +456,11 @@ export default function Home() {
       <section
         className="section ground-surface"
         id="cap"
-        data-moment="iris-opens"
-        data-moment-opts='{"from": "base"}'
         aria-labelledby="cap-h"
       >
         <div className="wrap">
           <div className="grid">
-            <div className="span-5 split-copy">
+            <div className="span-5 split-copy" data-reveal>
               <h2 id="cap-h">Limits on every advance</h2>
               <p className="t-lead">
                 Every rule below is checked in the contract when you accept. The test suite covers each bound and the
@@ -456,7 +475,7 @@ export default function Home() {
                 Run the red-team test
               </a>
             </div>
-            <div className="frame frame--split frame--lit span-6 start-7" data-ui-pause-host>
+            <div className="frame frame--split frame--lit span-6 start-7" data-reveal data-ui-pause-host>
               <div className="stage">
                 <div className="at-rise fit" style={v({ "--ax": "40px", "--ay": "40px", "--fit-max": "520px" })} data-ui-cycles="1">
                   <div className="ui ui-panel ui-term" data-ui="terminal-run" aria-label="make test: 28 contract tests pass" role="img">
@@ -540,7 +559,7 @@ export default function Home() {
 
       <footer className="footer closing footer--dark ground-inverse g2m" id="contact" aria-labelledby="close-h">
         <div className="wrap">
-          <div className="closing__cta close--word">
+          <div className="closing__cta close--word" data-reveal>
             <div className="section-head--split">
               <div>
                 <h2 id="close-h">See what your sales qualify for</h2>
@@ -558,6 +577,9 @@ export default function Home() {
           <div className="closing__links">
             <div className="grid">
               <div className="span-4">
+                <p className="footer__brand">
+                  <Logo inverse size={36} />
+                </p>
                 <p className="footer__lede">Revenue-based financing for tUSD8 merchants.</p>
               </div>
               <div className="span-2 footer__col">

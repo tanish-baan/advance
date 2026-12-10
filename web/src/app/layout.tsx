@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { Header } from "@/components/Header";
 import { KitRuntime } from "@/components/KitRuntime";
+import { Reveal } from "@/components/Reveal";
 import { Providers } from "./providers";
 import "./globals.css";
 
@@ -9,7 +10,7 @@ import "./globals.css";
   type: software (page type software, site-kind software)
   deal: hero centred, palette teal-on-paper, type funnel (Funnel Display / Funnel Sans + DM Mono), radius sharp,
         nav-mega, footer-dark, close-word, rhythm surface-pairs, buttons tonal, mark wordmark,
-        effect painterly-landscape in the hero window, moments letters-assemble (#limits) and iris-opens (#cap)
+        effect painterly-landscape in the hero window, moment letters-assemble (#limits)
   The design kit (tasteskill) lives in public/assets and loads as plain files.
 */
 
@@ -91,7 +92,6 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <link rel="modulepreload" href="/assets/moments/moments.js" />
         <link rel="modulepreload" href="/assets/moments/lib.js" />
         <link rel="modulepreload" href="/assets/moments/letters-assemble/moment.js" />
-        <link rel="modulepreload" href="/assets/moments/iris-opens/moment.js" />
       </head>
       <body suppressHydrationWarning>
         <Providers>
@@ -99,6 +99,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           {children}
         </Providers>
         <KitRuntime />
+        <Reveal />
       </body>
     </html>
   );
