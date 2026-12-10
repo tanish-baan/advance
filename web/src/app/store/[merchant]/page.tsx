@@ -100,7 +100,7 @@ export default function Store({ params }: { params: Promise<{ merchant: string }
             <h2>{name}</h2>
             <p>{price} tUSD8</p>
             <button
-              disabled={!tx.account || !router || tx.pending || !isAddress(merchant)}
+              disabled={!tx.account || !router || !data || tx.pending || !isAddress(merchant)}
               onClick={() => tx.run(() => buy(sku))}
             >
               Pay {price} tUSD8
