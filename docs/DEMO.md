@@ -1,6 +1,6 @@
 # Demonstrate Advance
 
-The [recorded walkthrough](advance-fork-demo.mp4) follows a buyer and merchant through checkout, acceptance, automatic collection, early payoff and the next sale. It includes narration and English captions.
+The [demo video](advance-demo.mp4) runs every flow live on QDay Aevum testnet: the credit file, a prompt-injection attempt, an AI-priced offer, acceptance, a gasless sale split between merchant and lender, the receipt and the buyer's orders, early repayment, the underwriter cap test and the lender view. It is narrated.
 
 ## Local fork
 

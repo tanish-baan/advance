@@ -6,7 +6,7 @@ Advance gives stablecoin merchants working capital against their checkout revenu
 
 **Live on QDay Aevum testnet (chain 44005).** App: **https://advance-delta.vercel.app** · Vault [`0x31726C32…D79f`](https://explorer-test.qday.info/address/0x31726C32c2Ae844655ed5aB30412b7E53077D79f) · Router [`0xBECd7630…5ba3`](https://explorer-test.qday.info/address/0xBECd763058C88361F11de62bcBaBbAF28D335ba3) · Token tUSD8 `0x456569838f1d43009A91ebA4263147Afd7233483`. Both contracts are **source-verified** on the explorer. Addresses, deployment block, policy and commit: [deployments/aevum.json](deployments/aevum.json).
 
-[Watch the narrated fork walkthrough (3 min 16 sec)](docs/advance-fork-demo.mp4) · [View the split receipt](docs/screenshots/receipt.png)
+[Watch the demo on Aevum testnet (2 min 27 sec)](docs/advance-demo.mp4) · [View the split receipt](docs/screenshots/receipt.png)
 
 | Storefront | Merchant offer |
 | --- | --- |
